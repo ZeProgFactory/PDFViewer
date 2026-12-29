@@ -59,8 +59,8 @@ public partial class TestPage : ContentPage
    ObservableCollection<ZPF.PDFViewer.Page> Pages = new ObservableCollection<ZPF.PDFViewer.Page>();
 
 
-   public event EventHandler<SelectedItemChangedEventArgs> ClickOnPage;
-   public event EventHandler<SelectedItemChangedEventArgs> DoubleClickOnPage;
+   public event EventHandler<SelectedItemChangedEventArgs>? ClickOnPage;
+   public event EventHandler<SelectedItemChangedEventArgs>? DoubleClickOnPage;
 
 
    protected override void OnAppearing()
@@ -79,28 +79,18 @@ public partial class TestPage : ContentPage
             var singleTap = new TapGestureRecognizer { NumberOfTapsRequired = 1 };
             singleTap.Tapped += (s, e) =>
             {
-               var item = ((BindableObject)s).BindingContext;
-
-               if (item != null)
+               if (s is BindableObject bindable && bindable.BindingContext is { } item)
                {
-                  if (ClickOnPage != null)
-                  {
-                     ClickOnPage(view, new SelectedItemChangedEventArgs(item, -1));
-                  }
+                  ClickOnPage?.Invoke(view, new SelectedItemChangedEventArgs(item, -1));
                }
             };
 
             var doubleTap = new TapGestureRecognizer { NumberOfTapsRequired = 2 };
             doubleTap.Tapped += (s, e) =>
             {
-               var item = ((BindableObject)s).BindingContext;
-
-               if (item != null)
+               if (s is BindableObject bindable && bindable.BindingContext is { } item)
                {
-                  if (DoubleClickOnPage != null)
-                  {
-                     DoubleClickOnPage(view, new SelectedItemChangedEventArgs(item, -1));
-                  }
+                  DoubleClickOnPage?.Invoke(view, new SelectedItemChangedEventArgs(item, -1));
                }
             };
 

@@ -3,6 +3,7 @@ using System.Diagnostics;
 
 namespace ZPF.PDFViewer.Maui;
 
+/// <summary>Provides helper methods for converting PDF pages to image files or image sources.</summary>
 public static class PDFToImageHelper
 {
    /// <summary>

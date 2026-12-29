@@ -15,6 +15,7 @@ namespace ZPF.PDFViewer;
 /// metadata and visual representation are required.</remarks>
 public class PDFPageInfo : BaseViewModel<PDFPageInfo>
 {
+   /// <summary>Gets or sets the one-based page number in the PDF document.</summary>
    public int PageNumber
    {
       get => _PageNumber;
@@ -33,8 +34,9 @@ public class PDFPageInfo : BaseViewModel<PDFPageInfo>
    public double Height { get; set; } = -1;
 
 
+   /// <summary>Gets or sets the rendered page image, which may be unavailable until page data is loaded.</summary>
    [JsonIgnore]
-   public ImageSource ImageSource 
+   public ImageSource? ImageSource
    {
       get
       {
@@ -50,9 +52,10 @@ public class PDFPageInfo : BaseViewModel<PDFPageInfo>
       }
       set => SetField(ref _ImageSource, value); 
    }
-   ImageSource _ImageSource = null;
+   ImageSource? _ImageSource;
 
 
+   /// <summary>Gets or sets whether this page is the current page in the viewer.</summary>
    [JsonIgnore]
    public bool IsCurrentPage
    {
@@ -68,21 +71,27 @@ public class PDFPageInfo : BaseViewModel<PDFPageInfo>
    bool _IsCurrentPage = false;
 
 
+   /// <summary>Gets the color used to highlight this page when it is current.</summary>
    [JsonIgnore]
    public Color SelectedColor { get => (IsCurrentPage ? Colors.Red : Colors.Transparent); }
 
 
+   /// <summary>Gets the rendered page width in pixels.</summary>
    [JsonIgnore]
    public int RealWidth { get; internal set; }
+   /// <summary>Gets the rendered page height in pixels.</summary>
    [JsonIgnore]
    public int RealHeight { get; internal set; }
 
+   /// <summary>Gets the scaled width requested for the page view.</summary>
    [JsonIgnore]
    public double WidthRequest => (RealWidth * Scale) + 20;
+   /// <summary>Gets the scaled height requested for the page view.</summary>
    [JsonIgnore]
    public double HeightRequest => (RealHeight * Scale) + 20;
 
 
+   /// <summary>Gets the page orientation.</summary>
    public PDFHelper.PDFPageOrientations Rotation { get; internal set; }
 
 
@@ -149,7 +158,9 @@ public class PDFPageInfo : BaseViewModel<PDFPageInfo>
 
    // - - -  - - - 
 
-   public void SetValues(PDFPageInfo pDFPageInfo)
+   /// <summary>Copies page metadata and image data from another page instance.</summary>
+   /// <param name="pDFPageInfo">The source page, or <see langword="null"/> when no update is available.</param>
+   public void SetValues(PDFPageInfo? pDFPageInfo)
    {
       if( pDFPageInfo == null)
       {
@@ -174,10 +185,12 @@ public class PDFPageInfo : BaseViewModel<PDFPageInfo>
 
    // - - -  - - - 
 
-   public static event OnNeedDataEventHandler OnNeedData;
+   /// <summary>Occurs when a page image is requested before its data has been loaded.</summary>
+   public static event OnNeedDataEventHandler? OnNeedData;
 
    // - - -  - - - 
 
+   /// <summary>Returns the page number, prefixed with a marker when this is the current page.</summary>
    public override string ToString()
    {
       return $"{(IsCurrentPage ? "¤" : " ")}{PageNumber}";

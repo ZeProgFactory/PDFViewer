@@ -13,21 +13,27 @@ public class HttpPdfSource : IPdfSource
    string _url;
 
 
+   /// <summary>Creates a source without a selected URL.</summary>
    public HttpPdfSource()
    {
       _url = string.Empty;
    }
 
 
+   /// <summary>Creates a source for a PDF available at the specified URL.</summary>
+   /// <param name="url">The absolute URL of the PDF.</param>
    public HttpPdfSource(string url)
    {
       _url = url;
    }
 
 
+   /// <summary>Gets the last download error, or an empty string when no error occurred.</summary>
    public string LastMessage { get; private set; } = "";
 
 
+   /// <summary>Downloads the configured PDF to a temporary file.</summary>
+   /// <returns>The temporary file path.</returns>
    public async Task<string> GetFilePathAsync()
    {
       LastMessage = "";
@@ -58,6 +64,9 @@ public class HttpPdfSource : IPdfSource
    }
 
 
+   /// <summary>Selects a PDF URL and downloads its contents.</summary>
+   /// <param name="url">The absolute URL of the PDF.</param>
+   /// <returns>The temporary file path.</returns>
    public Task<string> LoadPDF(string url )
    {
       _url = url;

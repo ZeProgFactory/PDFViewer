@@ -13,9 +13,10 @@ using static ZPF.PDFViewer.PDFHelper;
 namespace ZPF.PDFViewer.Maui;
 
 // Windows-specific implementation 
+/// <summary>Platform-specific PDF rendering implementation for Windows.</summary>
 partial class PDFViewer
 {
-   PdfDocument _PdfDocument = null;
+   PdfDocument? _PdfDocument;
 
    async Task LoadPDF_Platforme(string pdfPath, string password = "")
    {
@@ -56,6 +57,7 @@ partial class PDFViewer
    }
 
 
+   /// <summary>Unloads the current PDF document and clears rendered pages.</summary>
    public void UnloadPDF()
    {
       if (_PdfDocument != null)
@@ -94,6 +96,9 @@ partial class PDFViewer
    }
 
 
+   /// <summary>Saves a page from the current PDF document as a PNG image.</summary>
+   /// <param name="outputImagePath">The destination path for the image.</param>
+   /// <param name="pageNumber">The zero-based page index to save.</param>
    public async System.Threading.Tasks.Task SavePageAsImageAsync(string outputImagePath, uint pageNumber = 0)
    {
       if (_PdfDocument == null)
@@ -174,10 +179,14 @@ partial class PDFViewer
    }
 
 
+   /// <summary>Renders a page of the loaded PDF as a MAUI image source.</summary>
+   /// <param name="pageNumber">The one-based page number to render.</param>
+   /// <returns>The rendered page image.</returns>
    public async Task<ImageSource> RenderPageToImageSource(int pageNumber)
    {
+      var document = _PdfDocument ?? throw new InvalidOperationException("No PDF document is loaded.");
       var pageInfo = new PDFPageInfo() { PageNumber = pageNumber };
-      using (PdfPage page = _PdfDocument.GetPage((uint)pageInfo.PageNumber -1))
+      using (PdfPage page = document.GetPage((uint)pageInfo.PageNumber -1))
       {
          //ToDo: write converter
          pageInfo.Rotation = (page.Rotation == PdfPageRotation.Normal ? PDFPageOrientations.Portrait : PDFPageOrientations.Landscape);
@@ -191,7 +200,7 @@ partial class PDFViewer
          pageInfo.ImageSource = await RenderPageToImageSource(page);
       }
 
-      return pageInfo.ImageSource;
+      return pageInfo.ImageSource ?? throw new InvalidOperationException(LastMessage ?? "The PDF page could not be rendered.");
    }
 
 
@@ -209,7 +218,7 @@ partial class PDFViewer
    }
 
 
-   async System.Threading.Tasks.Task<PDFPageInfo> UpdatePageInfo(PDFPageInfo pageInfo, string outputImagePath)
+   async System.Threading.Tasks.Task<PDFPageInfo?> UpdatePageInfo(PDFPageInfo pageInfo, string outputImagePath)
    {
       if (_PdfDocument == null || pageInfo == null)
       {

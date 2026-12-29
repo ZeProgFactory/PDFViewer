@@ -45,7 +45,7 @@ public partial class PDFViewer
 
    // - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - 
 
-   private void btnRotate_Clicked(object sender, EventArgs e)
+   private void btnRotate_Clicked(object? sender, EventArgs e)
    {
       RotateClockwise();
    }

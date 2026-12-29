@@ -20,17 +20,15 @@
 
    <Grid BackgroundColor="Cyan" RowDefinitions="*,*,*" Margin="10" >
 
-      <ListView x:Name="listView" Margin="10" BackgroundColor="Bisque"  HorizontalScrollBarVisibility="Always">
-         <ListView.ItemTemplate>
+      <CollectionView x:Name="listView" Margin="10" BackgroundColor="Bisque"  HorizontalScrollBarVisibility="Always">
+         <CollectionView.ItemTemplate>
             <DataTemplate>
-               <ViewCell>
-                  <Image Margin="10" WidthRequest="1000"
-                        Source="{Binding ImageSource}" Aspect="AspectFit" BackgroundColor="LightGray" />
-               </ViewCell>
+               <Image Margin="10" WidthRequest="1000"
+                      Source="{Binding ImageSource}" Aspect="AspectFit" BackgroundColor="LightGray" />
             </DataTemplate>
-         </ListView.ItemTemplate>
+         </CollectionView.ItemTemplate>
 
-      </ListView>
+      </CollectionView>
 
       <CollectionView x:Name="collectionView" Grid.Row="1" Margin="10" BackgroundColor="Bisque" HorizontalScrollBarVisibility="Always">
          <CollectionView.ItemTemplate>

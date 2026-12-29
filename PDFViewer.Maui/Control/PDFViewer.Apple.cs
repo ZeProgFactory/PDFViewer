@@ -15,9 +15,10 @@ using static ZPF.PDFViewer.PDFHelper;
 namespace ZPF.PDFViewer.Maui;
 
 // iOS-specific implementation 
+/// <summary>Platform-specific PDF rendering implementation for Apple platforms.</summary>
 partial class PDFViewer
 {
-   PdfDocument _PdfDocument = null;
+   PdfDocument? _PdfDocument;
 
    async Task LoadPDF_Platforme(string pdfPath, string password = "")
    {
@@ -55,6 +56,7 @@ partial class PDFViewer
    }
 
 
+   /// <summary>Unloads the current PDF document and clears rendered pages.</summary>
    public void UnloadPDF()
    {
       if (_PdfDocument != null)
@@ -89,6 +91,9 @@ partial class PDFViewer
    }
 
 
+   /// <summary>Saves a page from the current PDF document as a PNG image.</summary>
+   /// <param name="outputImagePath">The destination path for the image.</param>
+   /// <param name="pageNumber">The zero-based page index to save.</param>
    public async System.Threading.Tasks.Task SavePageAsImageAsync(string outputImagePath, uint pageNumber = 0)
    {
       if (_PdfDocument == null)
@@ -101,7 +106,8 @@ partial class PDFViewer
          throw new InvalidOperationException("PDF has no pages.");
 
       // Get page
-      var page = _PdfDocument.GetPage((nint)pageNumber);
+      var page = _PdfDocument.GetPage((nint)pageNumber)
+         ?? throw new InvalidOperationException($"PDF page {pageNumber} could not be loaded.");
 
       await RenderPageToFile(page, outputImagePath);
    }
@@ -178,9 +184,10 @@ partial class PDFViewer
 
          // Save PNG
          using var url = NSUrl.FromFilename(outputImagePath);
-         using var dest = CGImageDestination.Create(url, UTType.PNG, 1);
+         using var dest = CGImageDestination.Create(url, "public.png", 1)
+            ?? throw new InvalidOperationException("Could not create the PNG image destination.");
 
-         dest.AddImage(finalImage);
+         dest.AddImage(finalImage ?? throw new InvalidOperationException("Could not render the PDF page image."));
          dest.Close();
 
          return true;
@@ -193,12 +200,17 @@ partial class PDFViewer
    }
 
 
+   /// <summary>Renders a page of the loaded PDF as a MAUI image source.</summary>
+   /// <param name="pageNumber">The one-based page number to render.</param>
+   /// <returns>The rendered page image.</returns>
    public async Task<ImageSource> RenderPageToImageSource(int pageNumber)
    {
+      var document = _PdfDocument ?? throw new InvalidOperationException("No PDF document is loaded.");
       var pageInfo = new PDFPageInfo() { PageNumber = pageNumber };
 
       // Get page
-      var page = _PdfDocument.GetPage((nint)pageInfo.PageNumber - 1);
+      var page = document.GetPage((nint)pageInfo.PageNumber - 1)
+         ?? throw new InvalidOperationException($"PDF page {pageNumber} could not be loaded.");
 
       //ToDo: write converter
       pageInfo.Rotation = (page.Rotation == 0 || page.Rotation == 180) ? PDFHelper.PDFPageOrientations.Portrait : PDFHelper.PDFPageOrientations.Landscape;
@@ -212,49 +224,48 @@ partial class PDFViewer
 
       pageInfo.ImageSource = await RenderPageToImageSource(page);
 
-      return pageInfo.ImageSource;
+      return pageInfo.ImageSource ?? throw new InvalidOperationException(LastMessage ?? "The PDF page could not be rendered.");
    }
 
 
    private async Task<ImageSource> RenderPageToImageSource(PdfPage page)
    {
-      nfloat scale = 2.0f; // ⭐ scale factor: 1 = native, 2 = 2×, 3 = 3×, etc.   
-
-      // Get page bounds
+      nfloat scale = 2.0f;
       var bounds = page.GetBoundsForBox(PdfDisplayBox.Media);
-      var targetSize = new CGSize(bounds.Width * scale, bounds.Height * scale);
+      var width = (int)Math.Ceiling(bounds.Width * scale);
+      var height = (int)Math.Ceiling(bounds.Height * scale);
 
-      // Begin drawing
-      UIGraphics.BeginImageContextWithOptions(targetSize, false, scale);
-      var ctx = UIGraphics.GetCurrentContext();
+      using var colorSpace = CGColorSpace.CreateDeviceRGB();
+      using var context = new CGBitmapContext(
+         IntPtr.Zero,
+         width,
+         height,
+         8,
+         width * 4,
+         colorSpace,
+         CGImageAlphaInfo.PremultipliedLast);
 
-      // Flip coordinate system
-      ctx.SaveState();
-      ctx.TranslateCTM(0, targetSize.Height);
-      ctx.ScaleCTM(1, -1);
+      context.SetFillColor(1, 1, 1, 1);
+      context.FillRect(new CGRect(0, 0, width, height));
+      context.TranslateCTM(0, height);
+      context.ScaleCTM(1, -1);
+      context.ScaleCTM(scale, scale);
+      page.Draw(PdfDisplayBox.Media, context);
 
-      // Scale for resolution
-      ctx.ScaleCTM(scale, scale);
+      using var image = context.ToImage()
+         ?? throw new InvalidOperationException("Could not render the PDF page image.");
+      using var data = new NSMutableData();
+      using var destination = CGImageDestination.Create(data, "public.png", 1)
+         ?? throw new InvalidOperationException("Could not create the PNG image destination.");
+      destination.AddImage(image);
+      destination.Close();
 
-      // Correct Draw() call
-      page.Draw(PdfDisplayBox.Media, ctx);
-
-      ctx.RestoreState();
-
-      // Get UIImage
-      var uiImage = UIGraphics.GetImageFromCurrentImageContext();
-      UIGraphics.EndImageContext();
-
-      // Convert to PNG bytes
-      var data = uiImage.AsPNG();
       var bytes = data.ToArray();
-
-      // Return MAUI ImageSource
       return ImageSource.FromStream(() => new MemoryStream(bytes));
    }
 
 
-   async System.Threading.Tasks.Task<PDFPageInfo> UpdatePageInfo(PDFPageInfo pageInfo, string outputImagePath, [CallerMemberName] string callerName = "")
+   async System.Threading.Tasks.Task<PDFPageInfo?> UpdatePageInfo(PDFPageInfo pageInfo, string outputImagePath, [CallerMemberName] string callerName = "")
    {
       if (_PdfDocument == null || pageInfo == null)
       {
@@ -264,7 +275,8 @@ partial class PDFViewer
       Debug.WriteLine($"UpdatePageInfo In {pageInfo.PageNumber} {callerName} \n");
 
       // Get page
-      var page = _PdfDocument.GetPage((nint)pageInfo.PageNumber - 1);
+      var page = _PdfDocument.GetPage((nint)pageInfo.PageNumber - 1)
+         ?? throw new InvalidOperationException($"PDF page {pageInfo.PageNumber} could not be loaded.");
 
       //ToDo: write converter
       pageInfo.Rotation = (page.Rotation == 0 || page.Rotation == 180) ? PDFHelper.PDFPageOrientations.Portrait : PDFHelper.PDFPageOrientations.Landscape;

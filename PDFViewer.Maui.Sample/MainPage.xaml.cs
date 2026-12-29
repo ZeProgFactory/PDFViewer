@@ -85,7 +85,7 @@ namespace PDFViewer.Maui.Sample
       }
 
 
-      private void OnToolClicked(object sender, EventArgs e)
+      private void OnToolClicked(object? sender, EventArgs e)
       {
          switch ((sender as ToolbarItem)?.CommandParameter.ToString())
          {
@@ -270,7 +270,7 @@ namespace PDFViewer.Maui.Sample
       }
 
 
-      private void pdfViewer_ClickOnPage(object sender, SelectedItemChangedEventArgs e)
+      private void pdfViewer_ClickOnPage(object? sender, SelectedItemChangedEventArgs e)
       {
          //var pageInfo = e.SelectedItem as PDFPageInfo;
 
@@ -287,7 +287,7 @@ namespace PDFViewer.Maui.Sample
       }
 
 
-      private async void pdfViewer_DoubleClickOnPage(object sender, SelectedItemChangedEventArgs e)
+      private async void pdfViewer_DoubleClickOnPage(object? sender, SelectedItemChangedEventArgs e)
       {
          if (pdfViewer.ZoomFactor == 1.0)
          {

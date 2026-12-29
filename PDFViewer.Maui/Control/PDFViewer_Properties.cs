@@ -4,6 +4,7 @@ namespace ZPF.PDFViewer.Maui;
 
 public partial class PDFViewer
 {
+   /// <summary>Gets the last message reported while loading or rendering a PDF.</summary>
    public string LastMessage { get => _LastMessage; internal set => _LastMessage = value; }
    string _LastMessage = "";
 

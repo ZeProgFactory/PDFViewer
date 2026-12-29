@@ -58,7 +58,8 @@ public class PDFInfos
 
    // - - -   - - -  
 
-   override public string ToString()
+   /// <summary>Returns a string containing the document metadata.</summary>
+   public override string ToString()
    {
       return $"PDFInfos: Title='{Title}', FileName='{FileName}', PageCount={PageCount}, FileSizeInBytes={FileSizeInBytes}, IsPasswordProtected={IsPasswordProtected}";
    }

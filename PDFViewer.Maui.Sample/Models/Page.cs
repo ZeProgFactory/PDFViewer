@@ -2,9 +2,9 @@
 
 public class Page : ObservableObject
 {
-   public ImageSource ImageSource { get; set; }
+   public required ImageSource ImageSource { get; set; }
 
-   public double Scale 
+   public double Scale
    { 
       get => _Scale; 
       set 

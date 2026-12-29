@@ -2,8 +2,10 @@
 
 namespace ZPF.PDFViewer.Maui;
 
+/// <summary>A cross-platform control for viewing PDF documents.</summary>
 public partial class PDFViewer : ContentView
 {
+   /// <summary>Creates a PDF viewer and initializes its page-loading behavior.</summary>
    public PDFViewer()
    {
       BindingContext = this;
@@ -28,13 +30,15 @@ public partial class PDFViewer : ContentView
 
    // - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -
 
-   public event EventHandler<SelectedItemChangedEventArgs> ClickOnPage;
-   public event EventHandler<SelectedItemChangedEventArgs> DoubleClickOnPage;
+   /// <summary>Occurs when a page in the document is clicked.</summary>
+   public event EventHandler<SelectedItemChangedEventArgs>? ClickOnPage;
+   /// <summary>Occurs when a page in the document is double-clicked.</summary>
+   public event EventHandler<SelectedItemChangedEventArgs>? DoubleClickOnPage;
    //public event EventHandler<SelectedItemChangedEventArgs> RightClickOnPage;
 
    // - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -
 
-   private void scrollView_Scrolled(object sender, ScrolledEventArgs e)
+   private void scrollView_Scrolled(object? sender, ScrolledEventArgs e)
    {
       double scrollY = e.ScrollY;
 
@@ -61,39 +65,43 @@ public partial class PDFViewer : ContentView
       }
    }
 
-   private async void btnFirst_Clicked(object sender, EventArgs e)
+   private async void btnFirst_Clicked(object? sender, EventArgs e)
    {
       await ScrollToFirstAsync();
    }
 
-   private async void btnLast_Clicked(object sender, EventArgs e)
+   private async void btnLast_Clicked(object? sender, EventArgs e)
    {
       await ScrollToLastAsync();
    }
 
    // - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -
 
-   private void Entry_TextChanged(object sender, TextChangedEventArgs e)
+   private void Entry_TextChanged(object? sender, TextChangedEventArgs e)
    {
+      if (sender is not Entry entry)
+         return;
+
       if (!string.IsNullOrEmpty(e.NewTextValue))
       {
          bool isWholeNumber = int.TryParse(e.NewTextValue, out int value) && value > 0;
          if (!isWholeNumber)
          {
-            ((Entry)sender).Text = e.OldTextValue;
+            entry.Text = e.OldTextValue;
          }
       }
       else
       {
-         ((Entry)sender).Text = null;
+         entry.Text = null;
       }
    }
 
-   private async void Entry_Completed(object sender, EventArgs e)
+   private async void Entry_Completed(object? sender, EventArgs e)
    {
-      var ind = int.Parse(((Entry)sender).Text);
-
-      await ScrollToAsync((uint)ind);
+      if (sender is Entry entry && uint.TryParse(entry.Text, out var pageNumber) && pageNumber > 0)
+      {
+         await ScrollToAsync(pageNumber);
+      }
    }
 
    // - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -

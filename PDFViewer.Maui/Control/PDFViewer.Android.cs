@@ -19,8 +19,8 @@ namespace ZPF.PDFViewer.Maui;
 // Droid-specific implementation
 partial class PDFViewer
 {
-   PdfRenderer _PdfRenderer = null;
-   ParcelFileDescriptor _FileDescriptor = null;
+   PdfRenderer? _PdfRenderer;
+   ParcelFileDescriptor? _FileDescriptor;
 
    async Task LoadPDF_Platforme(string pdfPath, string password = "")
    {
@@ -36,15 +36,23 @@ partial class PDFViewer
       {
          if (string.IsNullOrEmpty(password))
          {
-            _PdfRenderer = new PdfRenderer(ParcelFileDescriptor.Open(new Java.IO.File(pdfPath), ParcelFileMode.ReadOnly));
+            var fileDescriptor = ParcelFileDescriptor.Open(new Java.IO.File(pdfPath), ParcelFileMode.ReadOnly)
+               ?? throw new InvalidOperationException("Could not open the PDF file descriptor.");
+            _PdfRenderer = new PdfRenderer(fileDescriptor);
          }
          else
          {
+            if (!OperatingSystem.IsAndroidVersionAtLeast(35))
+            {
+               LastMessage = "Opening password-protected PDFs requires Android 15 (API 35) or later.";
+               return;
+            }
+
             // Open the file
-            _FileDescriptor = ParcelFileDescriptor.Open(new Java.IO.File(pdfPath), ParcelFileMode.ReadOnly);
+            _FileDescriptor = ParcelFileDescriptor.Open(new Java.IO.File(pdfPath), ParcelFileMode.ReadOnly)
+               ?? throw new InvalidOperationException("Could not open the PDF file descriptor.");
 
             // Build LoadParams with password
-            // !!! only starting from API 35 (Android 14) !!!
             var loadParams = new Android.Graphics.Pdf.LoadParams.Builder()
                 .SetPassword(password)
                 .Build();
@@ -129,7 +137,7 @@ partial class PDFViewer
       try
       {
          // Create bitmap with page size 
-         var bitmap = Bitmap.CreateBitmap(page.Width, page.Height, Bitmap.Config.Argb8888);
+         var bitmap = Bitmap.CreateBitmap(page.Width, page.Height, Bitmap.Config.Argb8888!);
 
          //  If you need to apply a color to the page
          bitmap.EraseColor(Android.Graphics.Color.White);
@@ -141,7 +149,7 @@ partial class PDFViewer
          // Save bitmap to file 
          using (var fs = new FileStream(outputImagePath, FileMode.Create))
          {
-            bitmap.Compress(Bitmap.CompressFormat.Png, 100, fs);
+            bitmap.Compress(Bitmap.CompressFormat.Png!, 100, fs);
          }
          bitmap.Dispose();
          //renderer.Close(); 
@@ -161,8 +169,9 @@ partial class PDFViewer
 
    public async Task<ImageSource> RenderPageToImageSource(int pageNumber)
    {
+      var renderer = _PdfRenderer ?? throw new InvalidOperationException("No PDF document is loaded.");
       var pageInfo = new PDFPageInfo() { PageNumber = pageNumber };
-      var page = _PdfRenderer.OpenPage((int)pageInfo.PageNumber - 1);
+      var page = renderer.OpenPage((int)pageInfo.PageNumber - 1);
 
       pageInfo.Rotation = (page.Width > page.Height) ? PDFHelper.PDFPageOrientations.Landscape : PDFHelper.PDFPageOrientations.Portrait;
 
@@ -177,16 +186,16 @@ partial class PDFViewer
       // close the page
       page.Close();
 
-      return pageInfo.ImageSource;
+      return pageInfo.ImageSource ?? throw new InvalidOperationException(LastMessage ?? "The PDF page could not be rendered.");
    }
 
 
-   private async Task<ImageSource> RenderPageToImageSource(PdfRenderer.Page page)
+   private async Task<ImageSource?> RenderPageToImageSource(PdfRenderer.Page page)
    {
       try
       {
          // Create bitmap with page size 
-         var bitmap = Bitmap.CreateBitmap(page.Width, page.Height, Bitmap.Config.Argb8888);
+         var bitmap = Bitmap.CreateBitmap(page.Width, page.Height, Bitmap.Config.Argb8888!);
 
          //  If you need to apply a color to the page
          bitmap.EraseColor(Android.Graphics.Color.White);
@@ -197,7 +206,7 @@ partial class PDFViewer
 
          // Convert bitmap to stream 
          var ms = new MemoryStream();
-         bitmap.Compress(Bitmap.CompressFormat.Png, 100, ms);
+         bitmap.Compress(Bitmap.CompressFormat.Png!, 100, ms);
          ms.Position = 0;
 
          bitmap.Dispose();
@@ -213,7 +222,7 @@ partial class PDFViewer
    }
 
 
-   async System.Threading.Tasks.Task<PDFPageInfo> UpdatePageInfo(PDFPageInfo pageInfo, string outputImagePath)
+   async System.Threading.Tasks.Task<PDFPageInfo?> UpdatePageInfo(PDFPageInfo pageInfo, string outputImagePath)
    {
       if (_PdfRenderer == null || pageInfo == null)
       {

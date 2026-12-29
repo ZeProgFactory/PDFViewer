@@ -13,21 +13,27 @@ public class AssetPdfSource : IPdfSource
 {
    string _resourceName;
 
+   /// <summary>Creates a source without a selected resource name.</summary>
    public AssetPdfSource()
    {
       _resourceName = string.Empty;
    }
 
 
+   /// <summary>Creates a source for the named embedded PDF resource.</summary>
+   /// <param name="resourceName">The resource name or suffix used to locate the PDF.</param>
    public AssetPdfSource(string resourceName)
    {
       _resourceName = resourceName;
    }
 
 
+   /// <summary>Gets the last resource-loading error, or an empty string when no error occurred.</summary>
    public string LastMessage { get; private set; } = "";
 
 
+   /// <summary>Extracts the embedded PDF resource to a temporary file.</summary>
+   /// <returns>The temporary file path, or an empty string when extraction fails.</returns>
    public async Task<string> GetFilePathAsync()
    {
       LastMessage = "";
@@ -40,21 +46,23 @@ public class AssetPdfSource : IPdfSource
          Assembly assembly = AppDomain.CurrentDomain.GetAssemblies()
                          .SelectMany(s => s.DefinedTypes
                          .Where(t => t.Name == "App"
-                                     && t.BaseType.Equals(typeof(Microsoft.Maui.Controls.Application))
+                                     && t.BaseType == typeof(Microsoft.Maui.Controls.Application)
                              )
                          ).FirstOrDefault()?.Assembly
                          ?? throw new Exception("Unable to find the Maui App type. This is required to load embedded resources.");
 
 #else
-         var assembly = Assembly.GetEntryAssembly();
+          var assembly = Assembly.GetEntryAssembly()
+             ?? throw new InvalidOperationException("Unable to find the entry assembly for embedded resources.");
 #endif
 
-         string resourcePath = assembly
-             .GetManifestResourceNames()
+          string resourcePath = assembly
+              .GetManifestResourceNames()
              .Single(str => str.EndsWith(_resourceName));
 
          byte[] bytes;
-         using (Stream stream = assembly.GetManifestResourceStream(resourcePath))
+         using (Stream stream = assembly.GetManifestResourceStream(resourcePath)
+            ?? throw new InvalidOperationException($"Embedded PDF resource '{resourcePath}' was not found."))
          {
             bytes = new byte[stream.Length];
             stream.ReadExactly(bytes);
@@ -65,15 +73,17 @@ public class AssetPdfSource : IPdfSource
 
          return tempFile;
       }
-      catch 
+      catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
       {
-         LastMessage = "Could not use resource";
-
+         LastMessage = ex.Message;
          return "";
       }
    }
 
 
+   /// <summary>Selects and extracts an embedded PDF resource.</summary>
+   /// <param name="resourcePath">The embedded resource name or suffix.</param>
+   /// <returns>The temporary PDF file path, or an empty string when extraction fails.</returns>
    public Task<string> LoadPDF(string resourcePath)
    {
       _resourceName = resourcePath;

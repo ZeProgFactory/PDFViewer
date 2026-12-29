@@ -6,6 +6,10 @@ public partial class PDFViewer
 {
    // - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - 
 
+   /// <summary>Loads a PDF from a file path.</summary>
+   /// <param name="filename">The path of the PDF file to load.</param>
+   /// <param name="genPages">Whether to generate page views after loading.</param>
+   /// <returns><see langword="true"/> when the PDF is loaded successfully.</returns>
    public async Task<bool> LoadPDF(string filename, bool genPages = true)
    {
       return await LoadPDF(filename, "", genPages);
@@ -13,6 +17,11 @@ public partial class PDFViewer
 
    // - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - 
 
+   /// <summary>Loads a password-protected or unprotected PDF from a file path.</summary>
+   /// <param name="filename">The path of the PDF file to load.</param>
+   /// <param name="password">The password used to unlock the PDF, if required.</param>
+   /// <param name="genPages">Whether to generate page views after loading.</param>
+   /// <returns><see langword="true"/> when the PDF is loaded successfully.</returns>
    public async Task<bool> LoadPDF(string filename, string password, bool genPages = true)
    {
       return await LoadPDF(new FilePdfSource(), filename, password, genPages);
@@ -24,10 +33,11 @@ public partial class PDFViewer
    /// Load PDF from URL wo rendering it.
    /// The rendering is done when pages (ImageFileName) are requested.
    /// </summary>
-   /// <param name="pdfSource"></param>
-   /// <param name="url"></param>
-   /// <param name="password"></param>
-   /// <returns></returns>
+   /// <param name="pdfSource">The source used to retrieve the PDF file.</param>
+   /// <param name="url">The source-specific location or identifier of the PDF.</param>
+   /// <param name="password">The password used to unlock the PDF, if required.</param>
+   /// <param name="genPages">Whether to generate page views after loading.</param>
+   /// <returns><see langword="true"/> when the PDF is loaded successfully.</returns>
    public async Task<bool> LoadPDF(IPdfSource pdfSource, string url, string password = "", bool genPages = true)
    {
       bool Result = false;
@@ -117,28 +127,18 @@ public partial class PDFViewer
             var singleTap = new TapGestureRecognizer { NumberOfTapsRequired = 1 };
             singleTap.Tapped += (s, e) =>
             {
-               var item = ((BindableObject)s).BindingContext;
-
-               if (item != null)
+               if (s is BindableObject bindable && bindable.BindingContext is { } item)
                {
-                  if (ClickOnPage != null)
-                  {
-                     ClickOnPage(view, new SelectedItemChangedEventArgs(item, -1));
-                  }
+                  ClickOnPage?.Invoke(view, new SelectedItemChangedEventArgs(item, -1));
                }
             };
 
             var doubleTap = new TapGestureRecognizer { NumberOfTapsRequired = 2 };
             doubleTap.Tapped += (s, e) =>
             {
-               var item = ((BindableObject)s).BindingContext;
-
-               if (item != null)
+               if (s is BindableObject bindable && bindable.BindingContext is { } item)
                {
-                  if (DoubleClickOnPage != null)
-                  {
-                     DoubleClickOnPage(view, new SelectedItemChangedEventArgs(item, -1));
-                  }
+                  DoubleClickOnPage?.Invoke(view, new SelectedItemChangedEventArgs(item, -1));
                }
             };
 

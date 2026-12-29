@@ -6,6 +6,7 @@ public partial class PDFViewer
 {
    // - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - 
 
+   /// <summary>Gets the current page zoom factor.</summary>
    public double ZoomFactor { get => _ZoomFactor; internal set => _ZoomFactor = value; }
    double _ZoomFactor = 1.0;
 
@@ -16,6 +17,8 @@ public partial class PDFViewer
 
    double _Scale = 1.0;
 
+   /// <summary>Applies a zoom factor to all currently loaded pages.</summary>
+   /// <param name="zoom">The scale factor to apply.</param>
    public async Task DoZoom(double zoom)
    {
       zoomStack.IsVisible = true;
@@ -33,32 +36,46 @@ public partial class PDFViewer
 
    // - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - 
 
-   private async void btnZoomIn_Clicked(object sender, EventArgs e)
+   private async void btnZoomIn_Clicked(object? sender, EventArgs e)
    {
-      (sender as Button).IsEnabled = false;
+      if (sender is not Button button)
+         return;
 
-      var ind = _Zooms.IndexOf(ZoomFactor);
-
-      if (ind >= 0 && ind - 1 >= 0)
+      button.IsEnabled = false;
+      try
       {
-         await DoZoom(_Zooms[ind - 1]);
-      }
+         var ind = _Zooms.IndexOf(ZoomFactor);
 
-      (sender as Button).IsEnabled = true;
+         if (ind >= 0 && ind - 1 >= 0)
+         {
+            await DoZoom(_Zooms[ind - 1]);
+         }
+      }
+      finally
+      {
+         button.IsEnabled = true;
+      }
    }
 
-   private async void btnZoomOut_Clicked(object sender, EventArgs e)
+   private async void btnZoomOut_Clicked(object? sender, EventArgs e)
    {
-      (sender as Button).IsEnabled = false;
+      if (sender is not Button button)
+         return;
 
-      var ind = _Zooms.IndexOf(ZoomFactor);
-
-      if (ind >= 0 && ind + 1 < _Zooms.Count)
+      button.IsEnabled = false;
+      try
       {
-         await DoZoom(_Zooms[ind + 1]);
-      }
+         var ind = _Zooms.IndexOf(ZoomFactor);
 
-      (sender as Button).IsEnabled = true;
+         if (ind >= 0 && ind + 1 < _Zooms.Count)
+         {
+            await DoZoom(_Zooms[ind + 1]);
+         }
+      }
+      finally
+      {
+         button.IsEnabled = true;
+      }
    }
 
    // - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - 

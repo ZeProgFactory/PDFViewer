@@ -14,7 +14,7 @@ _“Powered by native PDF engines. Wrapped in simplicity.”_
 
 ---   
 
-| .NET MAUI | .NET 10   | 
+| .NET MAUI | .NET 11   |
 | :-------- | :-------  | 
 
 | Platform  | Android | iOS  |  Mac  | Windows |
@@ -22,7 +22,7 @@ _“Powered by native PDF engines. Wrapped in simplicity.”_
 | Supported (goal) | ✅ | ✅ | ✅   |   ✅    |
 | Progress  |  90 %  | 90 %  | 90 %  |  90 %   |
 
-MacCatalyst is not tested yet!
+Android deployment requires API 24 (Android 7.0) or later. MacCatalyst is not tested yet!
 
 ![NuGet Downloads](https://img.shields.io/nuget/v/ZPF.PDFViewer.Maui) &nbsp;
 ![NuGet Downloads](https://img.shields.io/nuget/dt/ZPF.PDFViewer.Maui) &nbsp;
@@ -70,10 +70,17 @@ Install-Package ZPF.PDFViewer.Maui
 
 &nbsp;
 ## Usage
-**Nothing** to add to `MauiProgram`.
+Initialize CommunityToolkit.Maui in `MauiProgram`:
+```csharp
+using CommunityToolkit.Maui;
+
+builder
+    .UseMauiApp<App>()
+    .UseMauiCommunityToolkit();
+```
 
 &nbsp;
-Simply add `PdfViewer` to XAML
+Simply add `PDFViewer` to XAML
 ```xaml
 <ContentPage
    x:Class="Example.Business.UI.Pages.MainPage"

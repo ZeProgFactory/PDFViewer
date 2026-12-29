@@ -1,0 +1,14 @@
+{
+  "scenarioId": "dotnet-version-upgrade",
+  "operationId": "024b4739-540f-415b-b134-1a16b1b4603e",
+  "description": "Upgrade .NET projects to newer .NET versions, including guidance on current release status, support lifecycle (LTS/STS), and recommended upgrade targets.",
+  "startTime": "2026-12-29T16:24:30.3257255Z",
+  "lastUpdateTime": "2026-12-29T16:52:48.6177411Z",
+  "properties": {
+    "UpgradeTargetFramework": "net11.0",
+    "taskStates": {
+      "01-maui-sample": "Completed"
+    }
+  },
+  "folderPath": ""
+}
