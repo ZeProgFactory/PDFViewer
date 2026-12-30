@@ -1,76 +1,66 @@
-# 12/02/2026 - Work in progress ...
-  
-__We were unable to get `CollectionView` to scroll horizontally properly, 
-so we had to revert to a `ScrollView`. If anyone knows how to implement horizontal 
-scrolling on `CollectionView`, we would appreciate your assistance.
-😉__
-
-&nbsp; 
 # PDFViewer
-A simple Maui PDF viewer based on the nativ PDF libraries ...   
-based on ideas and code of [vitalii-vov](https://github.com/vitalii-vov) ( https://github.com/vitalii-vov/Maui.PDFView )
 
-_“Powered by native PDF engines. Wrapped in simplicity.”_  
+A .NET MAUI PDF viewer using the native PDF engines on Android, iOS, MacCatalyst, and Windows. Based on ideas and code from [vitalii-vov/Maui.PDFView](https://github.com/vitalii-vov/Maui.PDFView).
 
----   
+_“Powered by native PDF engines. Wrapped in simplicity.”_
 
-| .NET MAUI | .NET 11   |
-| :-------- | :-------  | 
-
-| Platform  | Android | iOS  |  Mac  | Windows |
-| :-------- | :-----: | :--: | :---: | :-----: |
-| Supported (goal) | ✅ | ✅ | ✅   |   ✅    |
-| Progress  |  90 %  | 90 %  | 90 %  |  90 %   |
-
-Android deployment requires API 24 (Android 7.0) or later. MacCatalyst is not tested yet!
-
-![NuGet Downloads](https://img.shields.io/nuget/v/ZPF.PDFViewer.Maui) &nbsp;
-![NuGet Downloads](https://img.shields.io/nuget/dt/ZPF.PDFViewer.Maui) &nbsp;
-![GitHub License](https://img.shields.io/github/license/ZeProgFactory/PDFViewer) &nbsp;
-![last commit](https://img.shields.io/github/last-commit/ZeProgFactory/PDFViewer) &nbsp;
+![NuGet Version](https://img.shields.io/nuget/v/ZPF.PDFViewer.Maui)
+![NuGet Downloads](https://img.shields.io/nuget/dt/ZPF.PDFViewer.Maui)
+![GitHub License](https://img.shields.io/github/license/ZeProgFactory/PDFViewer)
+![Last commit](https://img.shields.io/github/last-commit/ZeProgFactory/PDFViewer)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/ZeProgFactory/PDFViewer)
----
+
+## Current status
+
+The source targets **.NET 11 and .NET MAUI 11**. Text search, match navigation, and highlights are retained. The experimental viewport cache, prefetch queue, estimated page sizes, and automatic resize-to-fit behavior were rolled back following first-page latency and resize-freeze reports. No measured native responsiveness improvement is claimed.
+
+| Platform | Configured minimum OS | Text search | Password-protected PDFs |
+|---|---|---|---|
+| Android | Android 7.0 / API 24 | Android 15 / API 35 or later | Android 15 / API 35 or later |
+| iOS | iOS 15.0 | PDFKit search | Supported by PDFKit |
+| MacCatalyst | MacCatalyst 15.0 | PDFKit search; device validation pending | Supported by PDFKit |
+| Windows | Windows 10 version 1809 / build 17763 | Not supported by the current implementation | Supported by Windows.Data.Pdf |
+
+Both projects build for all configured targets. Builds and isolated regression checks are not a substitute for device testing: first-page latency, native resizing responsiveness, and highlight alignment on intrinsically rotated PDF pages still need verification. MacCatalyst has not been runtime-tested. The Windows target framework uses SDK version `10.0.19041.0`; its configured deployment minimum is `10.0.17763.0`.
+
+## Screenshots
+
+These existing screenshots are preserved for reference and may not show the latest search toolbar.
 
 <div id="image-table">
-  <table >
+  <table>
     <tr>
       <td style="padding:10px">
-        <img src="https://raw.githubusercontent.com/ZeProgFactory/PDFViewer/refs/heads/main/Doc/ScreenShots/iOS01.png" alt="iOS" height="500" >
+        <img src="https://raw.githubusercontent.com/ZeProgFactory/PDFViewer/refs/heads/main/Doc/ScreenShots/iOS01.png" alt="PDFViewer on iOS" height="500">
       </td>
       <td style="padding:10px">
-        <img src="https://raw.githubusercontent.com/ZeProgFactory/PDFViewer/refs/heads/main/Doc/ScreenShots/Android01.png" alt="Android" height="500" >
+        <img src="https://raw.githubusercontent.com/ZeProgFactory/PDFViewer/refs/heads/main/Doc/ScreenShots/Android01.png" alt="PDFViewer on Android" height="500">
       </td>
       <td style="padding:10px">
-        <img src="https://raw.githubusercontent.com/ZeProgFactory/PDFViewer/refs/heads/main/Doc/ScreenShots/WinUI01.png" alt="WinUI" height="500" >
+        <img src="https://raw.githubusercontent.com/ZeProgFactory/PDFViewer/refs/heads/main/Doc/ScreenShots/WinUI01.png" alt="PDFViewer on Windows" height="500">
       </td>
     </tr>
   </table>
 </div>
 
----
-
-## Download
-&nbsp;&nbsp; https://www.nuget.org/packages/ZPF.PDFViewer.Maui
-
-&nbsp; 
 ## Installation
-```
-Install-Package ZPF.PDFViewer.Maui
-```
-or
-```
-dotnet add package ZPF.PDFViewer.Maui 
+
+Install [ZPF.PDFViewer.Maui from NuGet](https://www.nuget.org/packages/ZPF.PDFViewer.Maui):
+
+```powershell
+dotnet add package ZPF.PDFViewer.Maui
 ```
 
-&nbsp; 
-## Installation
-```
+Or use the Visual Studio Package Manager Console:
+
+```powershell
 Install-Package ZPF.PDFViewer.Maui
 ```
 
-&nbsp;
-## Usage
-Initialize CommunityToolkit.Maui in `MauiProgram`:
+The NuGet badge describes the published package, not the current source branch. Check the chosen package's framework requirements; use a project reference when testing changes from this repository.
+
+Register CommunityToolkit.Maui in your app's `MauiProgram`:
+
 ```csharp
 using CommunityToolkit.Maui;
 
@@ -79,115 +69,130 @@ builder
     .UseMauiCommunityToolkit();
 ```
 
-&nbsp;
-Simply add `PDFViewer` to XAML
+Add a named viewer to a page. The control currently uses its own binding context internally.
+
 ```xaml
 <ContentPage
-   x:Class="Example.Business.UI.Pages.MainPage"
-   xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-   xmlns:pdf="clr-namespace:ZPF.PDFViewer.Maui;assembly=PDFViewer.Maui">
+    x:Class="Example.MainPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:pdf="clr-namespace:ZPF.PDFViewer.Maui;assembly=PDFViewer.Maui">
 
-   <pdf:PDFViewer                      
-      IsToolbarVisible="True"
-      BackgroundColor="AntiqueWhite"
-      ToolbarColor="LightGray" 
-      ClickOnPage="pdfViewer_ClickOnPage"
-      DoubleClickOnPage="pdfViewer_DoubleClickOnPage" />
-
+    <pdf:PDFViewer x:Name="pdfViewer"
+                   IsToolbarVisible="True"
+                   BackgroundColor="AntiqueWhite"
+                   ToolbarColor="LightGray" />
 </ContentPage>
 ```
 
-  
-&nbsp;
-## Set PDF source in code-behind
+## Loading documents
 
-### Load PDF from file path
-```C#
-   await pdfViewer.LoadPDF(fullPath);
+Call viewer methods on the UI thread. The examples below run in the hosting page's code-behind after initialization.
+
+```csharp
+using ZPF.PDFViewer.DataSources;
+
+// A local PDF file; optionally supply a password.
+bool loaded = await pdfViewer.LoadPDF(fullPath);
+bool unlocked = await pdfViewer.LoadPDF(fullPath, password);
+
+// Explicit file source, HTTP download, or embedded resource.
+bool fromFile = await pdfViewer.LoadPDF(new FilePdfSource(), fullPath);
+bool fromUrl = await pdfViewer.LoadPDF(new HttpPdfSource(), pdfUrl);
+bool fromResource = await pdfViewer.LoadPDF(new AssetPdfSource(), "Example.Resources.PDF.document.pdf");
 ```
 
+These are alternative loading examples; each new load replaces the previous document. Configure embedded PDFs with the **EmbeddedResource** build action in the application assembly. `AssetPdfSource` resolves a unique resource-name suffix; it is not a general MAUI raw-asset loader. `HttpPdfSource` downloads to a temporary file and uses a 15-second HTTP timeout. Android apps need Internet permission for HTTP sources; the sample manifest includes it.
 
-### Load PDF with password
-```C#
-   await pdfViewer.LoadPDF(fullPath, password);
-```
-_For Android, Passwords are only supported on: 'android' 35.0 and later._
+`IPdfSource` provides a local file path to the native renderer. Implement its `LastMessage`, `GetFilePathAsync()`, and `LoadPDF(string)` members to support other sources. Files returned by custom sources remain the caller's responsibility.
 
+### Load results and errors
 
-### Error handling
-```C#
-   if (!await pdfViewer.LoadPDF(fullPath, password))
-   {
-      await DisplayAlertAsync("Oups ...", pdfViewer.LastMessage, "ok");
-   }
+```csharp
+if (!await pdfViewer.LoadPDF(fullPath, password))
+{
+    await DisplayAlertAsync("Could not load PDF", pdfViewer.LastMessage, "OK");
+}
 ```
 
-### Rendering and document lifetime
+`LoadPDF` returns `false` on failure or when superseded/cancelled. Cancellation does not necessarily set an error message. `LastMessage` reports load/render and temporary-file cleanup errors; search errors appear in the search bar instead. `IsBusy` covers document loading, not completion of page rendering or text search. A successful load does not guarantee that the first page image is already displayed.
 
-The viewport cache and automatic resize-to-fit changes have been rolled back. Pages render when their image bindings request them, without waiting for viewport layout, and rendered images remain available until the document is cleared or unloaded. This uses more memory than a bounded cache. Resizing the window does not rescale every page or trigger image eviction and re-rendering; use the zoom controls to fit pages to the new width. Text search, match navigation, and highlights are retained.
+### Rendering, resizing, and document lifetime
 
-Loading another document or calling `UnloadPDF()` cancels the previous built-in download or asset extraction, discards obsolete render results, and releases the viewer's native document and temporary PDF. Files provided by the caller are not deleted. Custom `IPdfSource` implementations cannot be cancelled through the current interface; their results are ignored if superseded. Call viewer methods on the UI thread.
+- Images are requested directly by page bindings, without waiting for viewport layout. Page views are still created for the entire document: this is **not UI virtualization**.
+- There is **no bounded image cache or viewport prefetch**. Rendered images are retained while their pages remain in the viewer; long documents can use substantial memory.
+- Window resizing does not automatically rescale every page, evict images, or request new page renders. To fit pages to a new width, use the zoom controls or call `await pdfViewer.DoZoom(pdfViewer.ZoomFactor)` after resizing has finished.
+- Loading another document or calling `UnloadPDF()` invalidates obsolete render results and releases the native document. It also cancels built-in HTTP/embedded-resource acquisition and clears search state.
+- The viewer deletes temporary PDFs that it acquired through the built-in `HttpPdfSource` and `AssetPdfSource`. It does not delete caller-owned local files or files returned by custom sources or subclasses of these source types.
+- The current `IPdfSource` interface has no cancellation token. An obsolete custom acquisition must finish before its result can be ignored.
+- `ClearPages()` removes page views and search state but leaves the native document open; it does not repopulate the views. Use `UnloadPDF()` to release the document, or load it again to recreate views.
 
-### Text search
+Call `pdfViewer.UnloadPDF()` when the host no longer needs the document. Do not call the legacy global `PdfTempFileHelper.DeleteTempFiles()` while other viewers may be using temporary PDFs.
 
-Use the search bar in the toolbar to find text, navigate between matches, and clear highlights. Search is supported on iOS, MacCatalyst and Android 15 (API 35) or later; Windows and older Android versions report that search is unavailable. Image-only PDFs require OCR before their text can be searched. A temporary copy is used during search and deleted afterwards; an interrupted application may leave a copy in its cache directory. Native highlight alignment on rotated pages has not yet been verified on devices.
+## Text search and match navigation
 
-&nbsp;
-## Helper classes implementing `IPdfSource`
-The `PDFViewer` component works **only with file paths**. This is because the native platform components primarily operate with file paths, and handling different PDF data sources directly inside the component would significantly complicate the code.
+With `IsToolbarVisible="True"`:
 
-Therefore, you must always provide a **file path** regardless of the form your PDF data takes—whether it’s a file, an asset, or a URL.
+1. Enter text and select **Find**, or submit using the keyboard's search action.
+2. Use the previous/next buttons to navigate matches. Navigation wraps at the first and last match.
+3. The status shows the current match and total count. Matches are highlighted; the current match uses a different color.
+4. Edit the query or select the clear button to cancel the current query and clear results. Loading, unloading, or clearing the document also resets search.
 
-To simplify working with these data sources, the component includes helper classes that implement the `IPdfSource` interface:
+Search uses PDFKit on Apple platforms and native PDF text search on Android API 35 or later. Windows and older Android versions show an explicit unsupported message, not an empty successful result. Scanned/image-only PDFs need an existing OCR text layer; **OCR is not included**. Matching behavior follows the native engine; Apple search is case-insensitive. There is currently no public programmatic search API.
 
-- `AssetPdfSource`
-- `FilePdfSource`
-- `HttpPdfSource`
+Search takes a cancellable temporary copy in the app cache and uses a separate native document on a worker thread. Obsolete results are ignored, but an active native search call may not stop immediately. Copies are deleted after the search completes; abnormal termination can leave a copy in the app cache. Device validation of highlights, particularly intrinsic page rotation, remains outstanding.
 
-&nbsp;
+## Page navigation, zoom, and rotation
 
-### Load PDF from file path
-```C#
-   await pdfViewer.LoadPDF(new FilePdfSource(), FullPath);
+```csharp
+await pdfViewer.ScrollToFirstAsync();
+await pdfViewer.ScrollToAsync(3);       // One-based page number.
+await pdfViewer.ScrollToLastAsync();
+
+await pdfViewer.DoZoom(1.0);            // Fit to the current viewer width.
+await pdfViewer.DoZoom(1.5);            // 150% of the width-fit scale.
+pdfViewer.RotateClockwise();
+pdfViewer.RotateCounterClockwise();
+pdfViewer.PageRotation = 180;
 ```
 
-### Load PDF from URL 
-```C#
-   await pdfViewer.LoadPDF(new HttpPdfSource(), "https://www.learningcontainer.com/wp-content/uploads/2019/09/sample-pdf-download-10-mb.pdf");
+`CurrentPageNumber` is one-based, or zero when no page is current. `Infos` exposes document metadata and `Pages` contains page models. `ScrollToAsync(0)` goes to the first page; a page past the end goes to the last. `ClickOnPage` and `DoubleClickOnPage` are available for page interactions; the sample demonstrates event handlers and zooming on double-click.
+
+## Exporting page images
+
+The save methods write **PNG** regardless of the output filename extension. Use a valid writable path and a `.png` filename. File-export page indexes are **zero-based**, unlike navigation and image-source rendering.
+
+```csharp
+await pdfViewer.SaveFirstPageAsImageAsync(outputPngPath);
+await pdfViewer.SavePageAsImageAsync(outputPngPath, pageNumber: 0);
+
+// Helpers create a temporary viewer for an existing local file.
+await PDFToImageHelper.SaveFirstPageAsImageAsync(fullPath, outputPngPath);
+await PDFToImageHelper.SavePageAsImageAsync(fullPath, outputPngPath, pageNumber: 0);
 ```
 
-### Load PDF from resource asset
-```C#
-   await pdfViewer.LoadPDF(new AssetPdfSource(),"Example.Resources.PDF.pdf2.pdf");
+Import `ZPF.PDFViewer.Maui` for `PDFToImageHelper`. Its experimental `GetFirstPageAsImageSourceAsync` and `GetPageAsImageSourceAsync` methods return image sources; the latter uses **one-based** page numbers (default `1`). These helpers must also run on the UI thread because they create a MAUI control. Export APIs have platform-specific error handling; do not assume completion alone guarantees a file was written. For password-protected PDFs, load a viewer with the password and use its export methods; the static helpers have no password parameter.
+
+## Building and trying the sample
+
+Use a .NET 11 SDK, compatible MAUI 11 workloads, and each target platform's SDK/toolchain. Apple device builds and deployment require a Mac with a compatible Xcode installation. Windows targets are included only when building on Windows.
+
+From the repository root:
+
+```powershell
+dotnet workload restore PDFViewer.slnx
+dotnet restore PDFViewer.slnx
+dotnet build PDFViewer.slnx --no-restore -p:GeneratePackageOnBuild=false
 ```
 
-See the example project to see the different sources in action.
+Open `PDFViewer.slnx` in Visual Studio and run `PDFViewer.Maui.Sample` on a configured target. Its toolbar offers embedded PDFs, HTTP sources, password input, a file picker, and error examples. A fresh launch does not load a PDF until one is selected; an existing remembered file can be restored. The optional hidden cover thumbnail is not exported while hidden.
 
-You can also create your own implementation of the `IPdfSource` interface to address your specific needs.
+There is no persistent test project in the solution. Recent validation consists of full multi-target builds and session-only regression harnesses using UI/native stubs; it does not establish native latency or highlight accuracy. For remaining device checks and API details, see the [documentation guide](https://github.com/ZeProgFactory/PDFViewer/blob/main/Doc/README.md).
 
+## Additional documentation
 
-&nbsp;
-## Helper classe `PDFToImageHelper`
+- [Documentation guide and API conventions](https://github.com/ZeProgFactory/PDFViewer/blob/main/Doc/README.md) is the maintained companion to this README.
+- [Archived generated PDF](https://github.com/ZeProgFactory/PDFViewer/blob/main/Doc/DocGen/index.pdf) and the ZIP exports under `Doc` are historical snapshots, not current API or platform guidance.
+- The `.github/upgrades/scenarios/dotnet-version-upgrade` documents record the completed .NET 11 migration. Their assessment figures describe the pre-upgrade snapshot, not the current source.
 
-Methods to save PDF pages as images:
-- `SaveFirstPageAsImageAsync(string pdfPath, string outputImagePath)`
-- `SavePageAsImageAsync(string pdfPath, string outputImagePath, uint pageNumber = 0)`
-
-&nbsp;
-Example of using `PDFToImageHelper`
-```C#
-   {
-      string tnFileName = System.IO.Path.GetTempFileName();
-
-      await PDFToImageHelper.SaveFirstPageAsImageAsync(pdfFilepath, tnFileName);
-
-      return tnFileName;
-   }
-```
-
-&nbsp;
----
-**[Experimental doc](https://raw.githubusercontent.com/ZeProgFactory/PDFViewer/main/Doc/DocGen/index.pdf)...**
-&nbsp;
-  
+See [LICENSE](https://github.com/ZeProgFactory/PDFViewer/blob/main/LICENSE) for the MIT license.

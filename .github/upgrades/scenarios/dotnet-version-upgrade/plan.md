@@ -1,9 +1,11 @@
 # .NET Version Upgrade Plan
 
-## Overview
+**Status: completed.** This is the original migration plan, not outstanding work. Both projects now target .NET 11 / MAUI 11. See [results](tasks/01-maui-sample/progress-details.md), the [current README](../../../../README.md), and the [documentation guide](../../../../Doc/README.md) for the later rendering rollback and retained text search.
+
+## Original overview
 
 **Target**: Align the PDFViewer solution on .NET 11 and .NET MAUI 11.
-**Scope**: 2 SDK-style projects, 2,699 lines of code. The library already targets .NET 11; the sample app is the remaining .NET 10 project.
+**Scope at assessment time**: 2 SDK-style projects, 2,699 lines of code. The library already targeted .NET 11; the sample app was the remaining .NET 10 project.
 
 ## Upgrade Options
 

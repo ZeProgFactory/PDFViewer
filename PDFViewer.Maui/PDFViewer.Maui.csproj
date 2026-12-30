@@ -30,11 +30,12 @@
 		<Version>10.0.0.5</Version>
 		<Copyright>2026 ZeProgFactory</Copyright>
 		<Company>MichaelE</Company>
-		<Description>A simple Maui PDF viewer based on the nativ PDF libraries ...</Description>
-		<PackageReleaseNotes> * Add methods: ScrollToFirstAsync, ScrollToAsync, ScrollToLastAsync
- * Bugfix LoadPDF
- * Bugfix PDFToImageHelper
- * BackgroundColor &amp; ToolbarColor
+		<Description>A .NET MAUI PDF viewer using native PDF engines on Android, iOS, MacCatalyst, and Windows, with page navigation, zoom, rotation, and platform-dependent text search.</Description>
+		<PackageReleaseNotes>Targets .NET 11 and .NET MAUI 11.
+Text search, match navigation, and highlights use PDFKit on Apple platforms and require Android API 35 or later; Windows text search is not supported.
+Viewport caching, prefetch, and automatic resize-to-fit were rolled back after responsiveness regressions. Images render on binding requests and remain cached until pages are cleared or the document is unloaded; use explicit zoom to refit after resizing.
+Built-in source acquisition supports cancellation, obsolete results are ignored, and viewer-owned temporary PDFs are cleaned up without deleting caller-owned files.
+Native responsiveness and rotated-page highlight alignment still require device verification.
 </PackageReleaseNotes>
 	</PropertyGroup>
 

@@ -2,6 +2,8 @@
 
 [← Back to the assessment index](../../assessment.md)
 
+> Historical resolved-package inventory, including transitive dependencies. "Current Version" below means the version at assessment time, not the current source or a new compatibility guarantee. The sample now uses MAUI Controls 11.0.20 and Logging.Debug 11.0.1. Project files are authoritative for direct dependencies; see [migration results](../../tasks/01-maui-sample/progress-details.md) and the [current README](../../../../../../README.md).
+
 | Package | Current Version | Suggested Version | Projects | Description |
 | :--- | :---: | :---: | :--- | :--- |
 | CommunityToolkit.Maui | 18.0.0 |  | [PDFViewer.Maui.csproj](../projects/PDFViewer.Maui.md) | ✅Compatible |

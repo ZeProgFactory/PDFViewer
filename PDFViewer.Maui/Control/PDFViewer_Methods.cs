@@ -34,11 +34,13 @@ public partial class PDFViewer
    private string? _ownedPdfFile;
 
    /// <summary>Loads a PDF from the specified source.</summary>
+   /// <remarks>Call on the UI thread. Page images are requested by bindings; successful completion does not mean
+   /// the first image has been displayed. A new load replaces the previous document and resets text search.</remarks>
    /// <param name="pdfSource">The source used to retrieve the PDF file.</param>
    /// <param name="url">The source-specific location or identifier of the PDF.</param>
    /// <param name="password">The password used to unlock the PDF, if required.</param>
-   /// <param name="genPages">Whether to generate page views after loading.</param>
-   /// <returns><see langword="true"/> when the PDF is loaded successfully.</returns>
+   /// <param name="genPages">Whether to generate page views after loading; false opens the document without views.</param>
+   /// <returns>True when the document is loaded; false on failure, cancellation, or a superseding load.</returns>
    public async Task<bool> LoadPDF(IPdfSource pdfSource, string url, string password = "", bool genPages = true)
    {
       ArgumentNullException.ThrowIfNull(pdfSource);

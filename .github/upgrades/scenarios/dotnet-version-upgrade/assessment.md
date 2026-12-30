@@ -1,6 +1,8 @@
 # Projects and dependencies analysis
 
-This document provides a comprehensive overview of the projects and their dependencies in the context of upgrading to .NETCoreApp,Version=v11.0.
+> Historical pre-upgrade assessment. The migration is complete: both projects now target .NET 11 with MAUI Controls 11.0.20, and the sample uses Logging.Debug 11.0.1. Counts, package versions, diagrams, and proposed frameworks below are preserved assessment inputs, not current requirements. The proposed mixed .NET 10/.NET 11 Windows target was not adopted. See [migration results](tasks/01-maui-sample/progress-details.md), the [current README](../../../../README.md), and the [documentation guide](../../../../Doc/README.md).
+
+This document records the projects and their dependencies as assessed before upgrading to .NETCoreApp,Version=v11.0.
 
 Detailed findings live alongside this file in `assessment/`. This page is the index: read it first, then open only the documents you need.
 

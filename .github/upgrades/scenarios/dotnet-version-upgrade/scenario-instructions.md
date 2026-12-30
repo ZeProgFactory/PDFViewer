@@ -1,6 +1,8 @@
 # .NET Version Upgrade
 
-## Preferences
+**Completed migration record.** The instructions below describe the original .NET 11 / MAUI 11 upgrade, not a new task. Both projects are upgraded. For current rendering, text search, platform support, and validation limits, see the [README](../../../../README.md) and [documentation guide](../../../../Doc/README.md).
+
+## Original preferences
 - **Flow Mode**: Automatic
 - **Target Framework**: net11.0
 - **MAUI Target**: .NET MAUI 11
@@ -24,6 +26,6 @@
 ## Source Control
 - **Source Branch**: main
 - **Working Branch**: main (user requested changes on main)
-- **Pending Changes**: None detected
-- **Commit Strategy**: After Each Task
+- **Pending Changes at scenario start**: None detected; not a current working-tree assertion
+- **Commit Strategy**: Single commit at end of the migration task
 - **Branch Sync**: Disabled (work remains on main)

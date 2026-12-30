@@ -2,7 +2,9 @@
 
 [← Back to the assessment index](../../assessment.md)
 
-## Project Info
+> Historical assessment snapshot. The sample is now a MAUI executable targeting .NET 11 on Android, iOS, MacCatalyst, and conditionally Windows. It uses MAUI Controls 11.0.20 and Logging.Debug 11.0.1. The pre-upgrade targets and generated project classification below are not current configuration. See the [completed migration](../../tasks/01-maui-sample/progress-details.md) and [current README](../../../../../../README.md).
+
+## Project Info (at assessment time)
 
 - **Current Target Framework:** net10.0-android;net10.0-ios;net10.0-maccatalyst;net10.0-windows10.0.19041.0
 - **Proposed Target Framework:** net10.0-android;net10.0-ios;net10.0-maccatalyst;net10.0-windows10.0.19041.0;net11.0-windows

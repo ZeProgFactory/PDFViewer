@@ -2,7 +2,9 @@
 
 [← Back to the assessment index](../../assessment.md)
 
-## Project Info
+> Historical assessment snapshot. The library remains on .NET 11 / MAUI 11 and the sample has also completed that migration; the diagram below preserves its earlier .NET 10 state. Source counts are not current. See the [current README](../../../../../../README.md) for rendering rollback, search support, and platform limits.
+
+## Project Info (at assessment time)
 
 - **Current Target Framework:** net11.0-android;net11.0-ios;net11.0-maccatalyst;net11.0-windows10.0.19041.0✅
 - **SDK-style**: True

@@ -1,5 +1,9 @@
 # 01-maui-sample: Upgrade sample app to .NET 11 and MAUI 11
 
+**Status: completed.** The opening specification below describes the pre-upgrade state. Both projects now target .NET 11 / MAUI 11; see [progress details](progress-details.md). Current rendering, search, and platform guidance lives in the [README](../../../../../../README.md) and [documentation guide](../../../../../../Doc/README.md).
+
+## Original task specification
+
 Align `PDFViewer.Maui.Sample` with the referenced `PDFViewer.Maui` library and the requested .NET 11 / .NET MAUI 11 baseline. The assessment identifies the sample as the only project still targeting .NET 10 and flags `Microsoft.Extensions.Logging.Debug` 10.0.12 for update to 11.0.1. The library already targets .NET 11 across Android, iOS, Mac Catalyst, and Windows and uses `Microsoft.Maui.Controls` 11.0.20; the sample must use compatible target frameworks and package versions. The assessment reports no API compatibility issues and does not recommend additional test coverage.
 
 ## Research Findings

@@ -44,9 +44,8 @@ public partial class PDFViewer
    ObservableCollection<PDFPageInfo> _Pages = new ObservableCollection<PDFPageInfo>();
 
 
-   /// <summary>
-   /// Gets a value indicating whether the component is currently performing a background operation.
-   /// </summary>
+   /// <summary>Gets whether document loading is in progress.</summary>
+   /// <remarks>This does not indicate completion of page rendering or text search.</remarks>
    public bool IsBusy
    {
       get => _IsBusy;

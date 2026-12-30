@@ -1,5 +1,7 @@
 # 01-maui-sample Progress Details
 
+**Status: migration completed.** This record covers framework alignment, not a guarantee of native runtime correctness or performance. Both projects remain on .NET 11 / MAUI 11. Later changes retained text search/navigation and rolled back viewport caching, prefetch, and automatic resize-to-fit; see the [current README](../../../../../../README.md) and [documentation guide](../../../../../../Doc/README.md).
+
 ## Changes
 
 - Moved the sample app's Android, iOS, Mac Catalyst, and Windows targets to .NET 11; aligned MAUI Controls to 11.0.20 and Logging.Debug to 11.0.1.
@@ -29,6 +31,6 @@
 - **Integrity**: No dependencies were invented, no warning suppressions or test deletions were added, and all code changes address build compatibility, nullable behavior, or warnings surfaced by the required full rebuild.
 - **Verdict**: Reviewed; no blocking findings.
 
-## Commit
+## Source control
 
-The task is the only task in this scenario; the configured single-commit strategies both result in one commit after task completion on `main`.
+The migration was completed on `main`; consult the Git history for commits. This document does not request another commit or describe the current working-tree status.
