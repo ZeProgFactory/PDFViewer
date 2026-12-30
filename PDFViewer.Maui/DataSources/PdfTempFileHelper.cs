@@ -33,6 +33,22 @@ public class PdfTempFileHelper
       return path;
    }
 
+   internal static string? TryDeleteFile(string? path)
+   {
+      if (string.IsNullOrEmpty(path))
+         return null;
+      try
+      {
+         File.Delete(path);
+         return null;
+      }
+      catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+      {
+         Debug.WriteLine(ex);
+         return ex.Message;
+      }
+   }
+
    /// <summary>
    /// Creates a unique temporary file path for a page file.
    /// </summary>

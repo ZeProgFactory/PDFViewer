@@ -32,26 +32,23 @@ partial class PDFViewer
       {
          _PdfDocument = new PdfDocument(NSUrl.FromFilename(pdfPath));
 
-         if (!string.IsNullOrEmpty(password) && _PdfDocument.IsLocked)
+         if (_PdfDocument.IsLocked)
          {
             Infos.IsPasswordProtected = true;
-            _PdfDocument.Unlock(password);
-         }
-         else
-         {
-            if (_PdfDocument.IsLocked)
+            if (string.IsNullOrEmpty(password) || !_PdfDocument.Unlock(password))
             {
+               _PdfDocument.Dispose();
                _PdfDocument = null;
-               LastMessage = "PDF is locked.";
+               LastMessage = "PDF is locked or the password is incorrect.";
             }
          }
       }
       catch (Exception ex)
       {
+         _PdfDocument?.Dispose();
          _PdfDocument = null;
-         LastMessage = ex.Message.ToString();
-
-         Debugger.Break();
+         LastMessage = ex.Message;
+         Debug.WriteLine(ex);
       }
    }
 
@@ -59,16 +56,17 @@ partial class PDFViewer
    /// <summary>Unloads the current PDF document and clears rendered pages.</summary>
    public void UnloadPDF()
    {
-      if (_PdfDocument != null)
-      {
-         _PdfDocument = null;
-         _PDFInfos = new PDFInfos();
-      }
-
+      CancelPendingLoad();
       ClearPages();
+      CloseNativeDocument();
+      ReleaseOwnedFile();
+   }
 
-      // delete previously created temp files
-      PdfTempFileHelper.DeleteTempFiles();
+   private void CloseNativeDocument()
+   {
+      _PdfDocument?.Dispose();
+      _PdfDocument = null;
+      _PDFInfos = new PDFInfos();
    }
 
    private async Task<PDFInfos> NewPDFInfos(string pdfPath, string url, string password = "")

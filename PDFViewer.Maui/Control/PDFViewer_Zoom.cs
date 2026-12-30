@@ -28,10 +28,13 @@ public partial class PDFViewer
       lbZoom.Text = $"{(int)(_ZoomFactor * 100)} %";
 
       foreach (var p in Pages)
-      {
-         var scale = (scrollView.Width - 60) / p.RealWidth;
-         p.Scale = scale * zoom;
-      }
+         UpdatePageScale(p);
+   }
+
+   private void UpdatePageScale(PDFPageInfo page)
+   {
+      if (scrollView.Width > 60 && page.RealWidth > 0)
+         page.Scale = (scrollView.Width - 60) / page.RealWidth * _ZoomFactor;
    }
 
    // - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - 

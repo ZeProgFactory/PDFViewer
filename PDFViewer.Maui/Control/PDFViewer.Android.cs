@@ -36,9 +36,10 @@ partial class PDFViewer
       {
          if (string.IsNullOrEmpty(password))
          {
-            var fileDescriptor = ParcelFileDescriptor.Open(new Java.IO.File(pdfPath), ParcelFileMode.ReadOnly)
+            _FileDescriptor = ParcelFileDescriptor.Open(new Java.IO.File(pdfPath), ParcelFileMode.ReadOnly)
                ?? throw new InvalidOperationException("Could not open the PDF file descriptor.");
-            _PdfRenderer = new PdfRenderer(fileDescriptor);
+            _PdfRenderer = new PdfRenderer(_FileDescriptor);
+            _FileDescriptor = null;
          }
          else
          {
@@ -59,34 +60,34 @@ partial class PDFViewer
 
             // Create renderer with password
             _PdfRenderer = new PdfRenderer(_FileDescriptor, loadParams);
+            _FileDescriptor = null;
          }
       }
       catch (Exception ex)
       {
          _PdfRenderer = null;
-         LastMessage = ex.Message.ToString();
+         _FileDescriptor?.Close();
+         _FileDescriptor = null;
+         LastMessage = ex.Message;
       }
    }
 
 
    public void UnloadPDF()
    {
-      if (_PdfRenderer != null)
-      {
-         // close the renderer
-         _PdfRenderer.Close();
-         _PdfRenderer = null;
-
-         _FileDescriptor?.Close();
-         _FileDescriptor = null;
-
-         _PDFInfos = new PDFInfos();
-      }
-
+      CancelPendingLoad();
       ClearPages();
+      CloseNativeDocument();
+      ReleaseOwnedFile();
+   }
 
-      // delete previously created temp files
-      PdfTempFileHelper.DeleteTempFiles();
+   private void CloseNativeDocument()
+   {
+      _PdfRenderer?.Close();
+      _PdfRenderer = null;
+      _FileDescriptor?.Close();
+      _FileDescriptor = null;
+      _PDFInfos = new PDFInfos();
    }
 
 
@@ -124,11 +125,14 @@ partial class PDFViewer
       }
 
       var page = _PdfRenderer.OpenPage((int)pageNumber);
-
-      await RenderPageToFile(page, outputImagePath);
-
-      // close the page
-      page.Close();
+      try
+      {
+         await RenderPageToFile(page, outputImagePath);
+      }
+      finally
+      {
+         page.Close();
+      }
    }
 
 
@@ -173,52 +177,28 @@ partial class PDFViewer
       var pageInfo = new PDFPageInfo() { PageNumber = pageNumber };
       var page = renderer.OpenPage((int)pageInfo.PageNumber - 1);
 
-      pageInfo.Rotation = (page.Width > page.Height) ? PDFHelper.PDFPageOrientations.Landscape : PDFHelper.PDFPageOrientations.Portrait;
-
-      pageInfo.Width = PDFHelper.ToCM(page.Width);
-      pageInfo.Height = PDFHelper.ToCM(page.Height);
-
-      pageInfo.RealWidth = (int)page.Width;
-      pageInfo.RealHeight = (int)page.Height;
-
-      pageInfo.ImageSource = await RenderPageToImageSource(page);
-
-      // close the page
-      page.Close();
-
-      return pageInfo.ImageSource ?? throw new InvalidOperationException(LastMessage ?? "The PDF page could not be rendered.");
+      try
+      {
+         return await RenderPageToImageSource(page);
+      }
+      finally
+      {
+         page.Close();
+      }
    }
 
 
-   private async Task<ImageSource?> RenderPageToImageSource(PdfRenderer.Page page)
+   private Task<ImageSource> RenderPageToImageSource(PdfRenderer.Page page)
    {
-      try
-      {
-         // Create bitmap with page size 
-         var bitmap = Bitmap.CreateBitmap(page.Width, page.Height, Bitmap.Config.Argb8888!);
+      using var bitmap = Bitmap.CreateBitmap(page.Width, page.Height, Bitmap.Config.Argb8888!);
+      bitmap.EraseColor(Android.Graphics.Color.White);
+      page.Render(bitmap, null, null, PdfRenderMode.ForDisplay);
 
-         //  If you need to apply a color to the page
-         bitmap.EraseColor(Android.Graphics.Color.White);
-
-         // render PDF page to bitmap
-         page.Render(bitmap, null, null, PdfRenderMode.ForDisplay);
-         //page.Close();
-
-         // Convert bitmap to stream 
-         var ms = new MemoryStream();
-         bitmap.Compress(Bitmap.CompressFormat.Png!, 100, ms);
-         ms.Position = 0;
-
-         bitmap.Dispose();
-
-         return ImageSource.FromStream(() => ms);
-      }
-      catch (Exception ex)
-      {
-         LastMessage = ex.Message.ToString();
-         Debugger.Break();
-         return null;
-      }
+      using var ms = new MemoryStream();
+      if (!bitmap.Compress(Bitmap.CompressFormat.Png!, 100, ms))
+         throw new InvalidOperationException("Could not encode the PDF page image.");
+      var bytes = ms.ToArray();
+      return Task.FromResult<ImageSource>(ImageSource.FromStream(() => new MemoryStream(bytes)));
    }
 
 
@@ -233,27 +213,20 @@ partial class PDFViewer
 
 
       var page = _PdfRenderer.OpenPage((int)pageInfo.PageNumber - 1);
-
-      #region - - - size, ... - - - 
-
-      pageInfo.Rotation = (page.Width > page.Height) ? PDFHelper.PDFPageOrientations.Landscape : PDFHelper.PDFPageOrientations.Portrait;
-
-      pageInfo.Width = PDFHelper.ToCM(page.Width);
-      pageInfo.Height = PDFHelper.ToCM(page.Height);
-
-      pageInfo.RealWidth = (int)page.Width;
-      pageInfo.RealHeight = (int)page.Height;
-
-      pageInfo.ImageSource = await RenderPageToImageSource(page);
-
-      System.Diagnostics.Debug.WriteLine($"Out {pageInfo.PageNumber} {outputImagePath} \n");
-
-      #endregion
-
-      // close the page
-      page.Close();
-
-      return pageInfo;
+      try
+      {
+         pageInfo.Rotation = (page.Width > page.Height) ? PDFHelper.PDFPageOrientations.Landscape : PDFHelper.PDFPageOrientations.Portrait;
+         pageInfo.Width = PDFHelper.ToCM(page.Width);
+         pageInfo.Height = PDFHelper.ToCM(page.Height);
+         pageInfo.RealWidth = page.Width;
+         pageInfo.RealHeight = page.Height;
+         pageInfo.ImageSource = await RenderPageToImageSource(page);
+         return pageInfo;
+      }
+      finally
+      {
+         page.Close();
+      }
    }
 }
 

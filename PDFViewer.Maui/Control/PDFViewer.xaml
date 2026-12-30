@@ -15,12 +15,13 @@
                   WidthRequest="{Binding BoxWidthRequest}"
                   HeightRequest="{Binding BoxHeightRequest}"
                   HorizontalOptions="Center" VerticalOptions="Center">
-               <Image Source="{Binding ImageSource}" Aspect="AspectFit" 
-                  HeightRequest="{Binding HeightRequest}"
-                  WidthRequest="{Binding WidthRequest}"
-                  Rotation="{Binding DisplayRotation}"
-                  HorizontalOptions="Center" VerticalOptions="Center"
-                  BackgroundColor="White" />
+               <Grid HeightRequest="{Binding HeightRequest}"
+                     WidthRequest="{Binding WidthRequest}"
+                     Rotation="{Binding DisplayRotation}"
+                     HorizontalOptions="Center" VerticalOptions="Center">
+                  <Image Source="{Binding ImageSource}" Aspect="AspectFit" BackgroundColor="White" />
+                  <GraphicsView Drawable="{Binding SearchHighlights}" InputTransparent="True" />
+               </Grid>
             </Grid>
          </DataTemplate>
 
@@ -45,7 +46,7 @@
    </ContentView.Resources>
 
 
-   <Grid RowDefinitions="auto,*" >
+   <Grid RowDefinitions="auto,auto,*" >
 
       <!--#region - - - toolbar - - -  -->
 
@@ -120,7 +121,18 @@
 
       <!--#endregion-->
 
-      <ScrollView x:Name="scrollView"  Grid.Row="1"
+      <Grid Grid.Row="1" ColumnDefinitions="*,auto,auto,auto,auto" RowDefinitions="auto,auto"
+            Padding="5" ColumnSpacing="5" IsVisible="{Binding IsToolbarVisible}">
+         <Entry x:Name="searchEntry" Placeholder="Search text" ReturnType="Search"
+                TextChanged="SearchTextChanged" Completed="SearchRequested" />
+         <Button Grid.Column="1" Text="Find" FontSize="14" WidthRequest="60" Clicked="SearchRequested" />
+         <Button Grid.Column="2" Text="‹" FontSize="24" Clicked="PreviousSearchMatch" />
+         <Button Grid.Column="3" Text="›" FontSize="24" Clicked="NextSearchMatch" />
+         <Button Grid.Column="4" Text="×" FontSize="24" Clicked="ClearSearch" />
+         <Label x:Name="searchStatus" Grid.Row="1" Grid.ColumnSpan="5" FontSize="12" />
+      </Grid>
+
+      <ScrollView x:Name="scrollView"  Grid.Row="2"
                    Orientation="Both" HorizontalScrollBarVisibility="Always" VerticalScrollBarVisibility="Always"
                    Scrolled="scrollView_Scrolled" >
 
@@ -128,7 +140,7 @@
 
       </ScrollView>
 
-      <ActivityIndicator Grid.RowSpan="2"
+      <ActivityIndicator Grid.RowSpan="3"
             IsRunning="{Binding IsBusy}"
             IsVisible="{Binding IsBusy}"
             VerticalOptions="Center" 

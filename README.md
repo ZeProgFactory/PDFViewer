@@ -123,6 +123,16 @@ _For Android, Passwords are only supported on: 'android' 35.0 and later._
    }
 ```
 
+### Rendering and document lifetime
+
+The viewport cache and automatic resize-to-fit changes have been rolled back. Pages render when their image bindings request them, without waiting for viewport layout, and rendered images remain available until the document is cleared or unloaded. This uses more memory than a bounded cache. Resizing the window does not rescale every page or trigger image eviction and re-rendering; use the zoom controls to fit pages to the new width. Text search, match navigation, and highlights are retained.
+
+Loading another document or calling `UnloadPDF()` cancels the previous built-in download or asset extraction, discards obsolete render results, and releases the viewer's native document and temporary PDF. Files provided by the caller are not deleted. Custom `IPdfSource` implementations cannot be cancelled through the current interface; their results are ignored if superseded. Call viewer methods on the UI thread.
+
+### Text search
+
+Use the search bar in the toolbar to find text, navigate between matches, and clear highlights. Search is supported on iOS, MacCatalyst and Android 15 (API 35) or later; Windows and older Android versions report that search is unavailable. Image-only PDFs require OCR before their text can be searched. A temporary copy is used during search and deleted afterwards; an interrupted application may leave a copy in its cache directory. Native highlight alignment on rotated pages has not yet been verified on devices.
+
 &nbsp;
 ## Helper classes implementing `IPdfSource`
 The `PDFViewer` component works **only with file paths**. This is because the native platform components primarily operate with file paths, and handling different PDF data sources directly inside the component would significantly complicate the code.

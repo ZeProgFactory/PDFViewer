@@ -34,10 +34,12 @@ public class AssetPdfSource : IPdfSource
 
    /// <summary>Extracts the embedded PDF resource to a temporary file.</summary>
    /// <returns>The temporary file path, or an empty string when extraction fails.</returns>
-   public async Task<string> GetFilePathAsync()
+   public Task<string> GetFilePathAsync() => GetFilePathAsync(CancellationToken.None);
+
+   private async Task<string> GetFilePathAsync(CancellationToken cancellationToken)
    {
       LastMessage = "";
-
+      string? tempFile = null;
       try
       {
 #if ANDROID
@@ -60,22 +62,25 @@ public class AssetPdfSource : IPdfSource
               .GetManifestResourceNames()
              .Single(str => str.EndsWith(_resourceName));
 
-         byte[] bytes;
-         using (Stream stream = assembly.GetManifestResourceStream(resourcePath)
-            ?? throw new InvalidOperationException($"Embedded PDF resource '{resourcePath}' was not found."))
+         cancellationToken.ThrowIfCancellationRequested();
+         using Stream stream = assembly.GetManifestResourceStream(resourcePath)
+            ?? throw new InvalidOperationException($"Embedded PDF resource '{resourcePath}' was not found.");
+         tempFile = PdfTempFileHelper.CreateTempPdfFilePath();
+         await using (var output = new FileStream(tempFile, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
          {
-            bytes = new byte[stream.Length];
-            stream.ReadExactly(bytes);
+            await stream.CopyToAsync(output, cancellationToken);
          }
-
-         var tempFile = PdfTempFileHelper.CreateTempPdfFilePath();
-         await File.WriteAllBytesAsync(tempFile, bytes);
-
          return tempFile;
+      }
+      catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+      {
+         PdfTempFileHelper.TryDeleteFile(tempFile);
+         throw;
       }
       catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
       {
-         LastMessage = ex.Message;
+         var cleanupError = PdfTempFileHelper.TryDeleteFile(tempFile);
+         LastMessage = cleanupError == null ? ex.Message : $"{ex.Message} Temporary file cleanup failed: {cleanupError}";
          return "";
       }
    }
@@ -84,10 +89,11 @@ public class AssetPdfSource : IPdfSource
    /// <summary>Selects and extracts an embedded PDF resource.</summary>
    /// <param name="resourcePath">The embedded resource name or suffix.</param>
    /// <returns>The temporary PDF file path, or an empty string when extraction fails.</returns>
-   public Task<string> LoadPDF(string resourcePath)
+   public Task<string> LoadPDF(string resourcePath) => LoadPDF(resourcePath, CancellationToken.None);
+
+   internal Task<string> LoadPDF(string resourcePath, CancellationToken cancellationToken)
    {
       _resourceName = resourcePath;
-
-      return GetFilePathAsync();
+      return GetFilePathAsync(cancellationToken);
    }
 }

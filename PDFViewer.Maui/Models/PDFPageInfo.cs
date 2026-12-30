@@ -42,18 +42,27 @@ public class PDFPageInfo : BaseViewModel<PDFPageInfo>
       {
          if (_ImageSource == null)
          {
-            if (OnNeedData != null)
-            {
-               OnNeedData(this);
-            }
+            NeedData?.Invoke(this);
+            OnNeedData?.Invoke(this);
          }
 
          return _ImageSource;
       }
-      set => SetField(ref _ImageSource, value); 
+      set => SetField(ref _ImageSource, value);
    }
    ImageSource? _ImageSource;
 
+   internal event Action<PDFPageInfo>? NeedData;
+   internal bool HasImage => _ImageSource != null;
+
+   /// <summary>Gets the search highlight overlay for this page.</summary>
+   [JsonIgnore]
+   public Microsoft.Maui.Graphics.IDrawable? SearchHighlights
+   {
+      get => _searchHighlights;
+      internal set => SetField(ref _searchHighlights, value);
+   }
+   private Microsoft.Maui.Graphics.IDrawable? _searchHighlights;
 
    /// <summary>Gets or sets whether this page is the current page in the viewer.</summary>
    [JsonIgnore]
@@ -157,6 +166,20 @@ public class PDFPageInfo : BaseViewModel<PDFPageInfo>
    double _Scale = 1.0;
 
    // - - -  - - - 
+
+   internal void ApplyRenderedData(PDFPageInfo renderedPage)
+   {
+      Width = renderedPage.Width;
+      Height = renderedPage.Height;
+      RealWidth = renderedPage.RealWidth;
+      RealHeight = renderedPage.RealHeight;
+      Rotation = renderedPage.Rotation;
+      OnPropertyChanged(nameof(WidthRequest));
+      OnPropertyChanged(nameof(HeightRequest));
+      OnPropertyChanged(nameof(BoxWidthRequest));
+      OnPropertyChanged(nameof(BoxHeightRequest));
+      ImageSource = renderedPage._ImageSource;
+   }
 
    /// <summary>Copies page metadata and image data from another page instance.</summary>
    /// <param name="pDFPageInfo">The source page, or <see langword="null"/> when no update is available.</param>

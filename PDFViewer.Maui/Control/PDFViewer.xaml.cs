@@ -16,16 +16,37 @@ public partial class PDFViewer : ContentView
       navStack.IsVisible = false;
 
       lbZoom.Text = "";
-
-      PDFPageInfo.OnNeedData += PDFPageInfo_OnNeedData;
    }
 
-   private async void PDFPageInfo_OnNeedData(object sender)
+   private readonly HashSet<PDFPageInfo> _pagesBeingRendered = new();
+   private int _documentGeneration;
+
+   private async void PDFPageInfo_OnNeedData(PDFPageInfo page)
    {
-      if (sender is not PDFPageInfo p)
+      if (!_pagesBeingRendered.Add(page))
          return;
 
-      p.SetValues(await UpdatePageInfo(p, ""));
+      var generation = _documentGeneration;
+      try
+      {
+         var renderRequest = new PDFPageInfo { PageNumber = page.PageNumber };
+         var result = await UpdatePageInfo(renderRequest, "");
+         if (generation == _documentGeneration && result != null)
+         {
+            page.ApplyRenderedData(result);
+            UpdatePageScale(page);
+         }
+      }
+      catch (Exception ex)
+      {
+         System.Diagnostics.Debug.WriteLine(ex);
+         if (generation == _documentGeneration)
+            LastMessage = $"Could not render page {page.PageNumber}: {ex.Message}";
+      }
+      finally
+      {
+         _pagesBeingRendered.Remove(page);
+      }
    }
 
    // - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -
@@ -42,25 +63,12 @@ public partial class PDFViewer : ContentView
    {
       double scrollY = e.ScrollY;
 
-      // Use visual children API to avoid obsolete ScrollView.Children
-      var visualChildren = (scrollView.Content as IVisualTreeElement)?.GetVisualChildren();
-      if (visualChildren == null)
-         return;
-
-      for (int i = 0; i < visualChildren.Count; i++)
+      for (int i = 0; i < stack.Children.Count; i++)
       {
-         if (visualChildren[i] is VisualElement child)
+         if (stack.Children[i] is VisualElement child && child.Y + child.Height > scrollY)
          {
-            // Get the absolute position of the child
-            var location = child.GetBoundingBox();
-
-            // If the bottom of the item is below the scroll offset,
-            // it means this is the first visible item.
-            if (location.Bottom >= scrollY)
-            {
-               CurrentPageNumber = i + 1;
-               break;
-            }
+            CurrentPageNumber = i + 1;
+            break;
          }
       }
    }

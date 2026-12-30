@@ -34,7 +34,9 @@ public class HttpPdfSource : IPdfSource
 
    /// <summary>Downloads the configured PDF to a temporary file.</summary>
    /// <returns>The temporary file path.</returns>
-   public async Task<string> GetFilePathAsync()
+   public Task<string> GetFilePathAsync() => GetFilePathAsync(CancellationToken.None);
+
+   private async Task<string> GetFilePathAsync(CancellationToken cancellationToken)
    {
       LastMessage = "";
       var tempFile = PdfTempFileHelper.CreateTempPdfFilePath();
@@ -47,15 +49,22 @@ public class HttpPdfSource : IPdfSource
          // Add a browser-like User-Agent
          client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) " + "AppleWebKit/537.36 (KHTML, like Gecko) " + "Chrome/120.0.0.0 Safari/537.36");
 
-         using HttpResponseMessage response = await client.GetAsync(_url);
+         using HttpResponseMessage response = await client.GetAsync(_url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
          response.EnsureSuccessStatusCode();
          await using FileStream fs = new FileStream(tempFile, FileMode.Create);
-         await response.Content.CopyToAsync(fs);
+         await response.Content.CopyToAsync(fs, cancellationToken);
       }
-      catch (Exception ex)
+      catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
       {
-         LastMessage = ex.ToString();
-         System.Diagnostics.Debug.WriteLine(ex.ToString());
+         PdfTempFileHelper.TryDeleteFile(tempFile);
+         throw;
+      }
+      catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException or TaskCanceledException)
+      {
+         var cleanupError = PdfTempFileHelper.TryDeleteFile(tempFile);
+         LastMessage = cleanupError == null ? ex.Message : $"{ex.Message} Temporary file cleanup failed: {cleanupError}";
+         System.Diagnostics.Debug.WriteLine(ex);
+         return "";
       }
 
       System.Diagnostics.Debug.WriteLine($"LoadPDF HttpPdfSource {tempFile}");
@@ -67,10 +76,11 @@ public class HttpPdfSource : IPdfSource
    /// <summary>Selects a PDF URL and downloads its contents.</summary>
    /// <param name="url">The absolute URL of the PDF.</param>
    /// <returns>The temporary file path.</returns>
-   public Task<string> LoadPDF(string url )
+   public Task<string> LoadPDF(string url ) => LoadPDF(url, CancellationToken.None);
+
+   internal Task<string> LoadPDF(string url, CancellationToken cancellationToken)
    {
       _url = url;
-
-      return GetFilePathAsync();
+      return GetFilePathAsync(cancellationToken);
    }
 }

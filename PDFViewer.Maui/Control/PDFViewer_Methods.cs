@@ -29,10 +29,11 @@ public partial class PDFViewer
 
    // - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - 
 
-   /// <summary>
-   /// Load PDF from URL wo rendering it.
-   /// The rendering is done when pages (ImageFileName) are requested.
-   /// </summary>
+   private readonly SemaphoreSlim _loadGate = new(1, 1);
+   private CancellationTokenSource? _loadCancellation;
+   private string? _ownedPdfFile;
+
+   /// <summary>Loads a PDF from the specified source.</summary>
    /// <param name="pdfSource">The source used to retrieve the PDF file.</param>
    /// <param name="url">The source-specific location or identifier of the PDF.</param>
    /// <param name="password">The password used to unlock the PDF, if required.</param>
@@ -40,80 +41,149 @@ public partial class PDFViewer
    /// <returns><see langword="true"/> when the PDF is loaded successfully.</returns>
    public async Task<bool> LoadPDF(IPdfSource pdfSource, string url, string password = "", bool genPages = true)
    {
-      bool Result = false;
-
+      ArgumentNullException.ThrowIfNull(pdfSource);
+      UnloadPDF();
+      var generation = _documentGeneration;
+      var cancellation = new CancellationTokenSource();
+      _loadCancellation = cancellation;
+      var token = cancellation.Token;
+      string? ownedFile = null;
+      bool entered = false;
+      bool openingNative = false;
       IsBusy = true;
       LastMessage = "";
 
-      UnloadPDF();
-
-      // - - - Load PDF File - - -
-
-      // delete previously created temp files
-      PdfTempFileHelper.DeleteTempFiles();
-
-      _PDFInfos = new PDFInfos();
-      _PDFInfos.FileName = await pdfSource.LoadPDF(url);
-
-      if (!string.IsNullOrEmpty(pdfSource.LastMessage))
+      try
       {
-         _PDFInfos = new PDFInfos();
-         IsBusy = false;
+         await _loadGate.WaitAsync(token);
+         entered = true;
+         token.ThrowIfCancellationRequested();
+         LastMessage = "";
 
-         zoomStack.IsVisible = false;
-         navStack.IsVisible = false;
-
-         LastMessage = pdfSource.LastMessage;
-         return false;
-      }
-
-      if (System.IO.File.Exists(_PDFInfos.FileName))
-      {
-         _PDFInfos = await NewPDFInfos(_PDFInfos.FileName, url, password);
-
-         if (string.IsNullOrEmpty(_PDFInfos.FileName))
+         var path = pdfSource switch
          {
-            IsBusy = false;
+            HttpPdfSource http when pdfSource.GetType() == typeof(HttpPdfSource) => await http.LoadPDF(url, token),
+            AssetPdfSource asset when pdfSource.GetType() == typeof(AssetPdfSource) => await asset.LoadPDF(url, token),
+            _ => await pdfSource.LoadPDF(url)
+         };
+         if (pdfSource.GetType() == typeof(HttpPdfSource) || pdfSource.GetType() == typeof(AssetPdfSource))
+            ownedFile = path;
+
+         token.ThrowIfCancellationRequested();
+         if (generation != _documentGeneration)
+            return false;
+         if (!string.IsNullOrEmpty(pdfSource.LastMessage))
+         {
+            LastMessage = pdfSource.LastMessage;
+            return false;
+         }
+         if (!File.Exists(path))
+         {
+            LastMessage = "File not found: " + path;
             return false;
          }
 
-         Result = true;
+         openingNative = true;
+         var infos = await NewPDFInfos(path, url, password);
+         if (token.IsCancellationRequested || generation != _documentGeneration)
+         {
+            CloseNativeDocument();
+            token.ThrowIfCancellationRequested();
+            return false;
+         }
+         if (string.IsNullOrEmpty(infos.FileName))
+         {
+            CloseNativeDocument();
+            if (string.IsNullOrEmpty(LastMessage))
+               LastMessage = "Could not open the PDF document.";
+            return false;
+         }
+
+         _PDFInfos = infos;
+         _ownedPdfFile = ownedFile;
+         ownedFile = null;
+         if (genPages)
+         {
+            GeneratePages(infos.PageCount);
+            await DoZoom(_Scale);
+         }
+         SetSearchSource(path, password);
+         return true;
       }
-      else
+      catch (OperationCanceledException) when (token.IsCancellationRequested)
       {
-         _PDFInfos = new PDFInfos();
-         IsBusy = false;
-
-         zoomStack.IsVisible = false;
-         navStack.IsVisible = false;
-
-         LastMessage = (string.IsNullOrEmpty(LastMessage) ? "File not found" : LastMessage);
+         if (openingNative)
+            CloseNativeDocument();
          return false;
       }
-
-      // generating pages wo rendering them
-      if (genPages)
+      catch (Exception ex)
       {
-         GeneratePages(_PDFInfos.PageCount);
-
-         await DoZoom(_Scale);
+         System.Diagnostics.Debug.WriteLine(ex);
+         if (generation == _documentGeneration)
+         {
+            ClearPages();
+            CloseNativeDocument();
+            ReleaseOwnedFile();
+            LastMessage = $"Could not load the PDF: {ex.Message}";
+         }
+         else if (openingNative)
+         {
+            CloseNativeDocument();
+         }
+         return false;
       }
-
-      // - - -  - - -
-
-      IsBusy = false;
-
-      return Result;
+      finally
+      {
+         DeleteOwnedFile(ownedFile, generation == _documentGeneration);
+         if (entered)
+            _loadGate.Release();
+         if (ReferenceEquals(_loadCancellation, cancellation))
+         {
+            _loadCancellation = null;
+            IsBusy = false;
+         }
+         cancellation.Dispose();
+      }
    }
 
-   async void GeneratePages(int numberOfPages)
+   private void CancelPendingLoad()
+   {
+      _loadCancellation?.Cancel();
+      _loadCancellation = null;
+      IsBusy = false;
+   }
+
+   private void ReleaseOwnedFile()
+   {
+      var path = _ownedPdfFile;
+      _ownedPdfFile = null;
+      DeleteOwnedFile(path);
+   }
+
+   private void DeleteOwnedFile(string? path, bool reportError = true)
+   {
+      if (string.IsNullOrEmpty(path))
+         return;
+      try
+      {
+         File.Delete(path);
+      }
+      catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+      {
+         System.Diagnostics.Debug.WriteLine(ex);
+         if (reportError)
+            LastMessage = $"Could not delete the temporary PDF: {ex.Message}";
+      }
+   }
+
+   void GeneratePages(int numberOfPages)
    {
       Pages.Clear();
-      GC.Collect();
 
       for (var i = 0; i < numberOfPages; i++)
       {
          var p = new PDFPageInfo() { PageNumber = i + 1 };
+         p.NeedData += PDFPageInfo_OnNeedData;
          p.DisplayRotation = PageRotation;
          Pages.Add(p);
 
@@ -170,16 +240,18 @@ public partial class PDFViewer
    // - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - -  - 
 
    /// <summary>
-   /// Removes all pages from the collection and updates the associated view to reflect the cleared state.
+   /// Removes all page views, clears search results, and invalidates pending page renders.
    /// </summary>
-   /// <remarks>After calling this method, the collection view is reset to an empty state and then repopulated
-   /// with the current set of pages. Any data bindings or UI elements dependent on the pages collection will be
-   /// refreshed accordingly.</remarks>
+   /// <remarks>The loaded document remains open until it is unloaded or replaced.</remarks>
    public void ClearPages()
    {
+      _documentGeneration++;
+      ResetSearch();
+      foreach (var page in Pages)
+         page.NeedData -= PDFPageInfo_OnNeedData;
+
       stack.Children.Clear();
       Pages.Clear();
-      GC.Collect();
       OnPropertyChanged("Pages");
       CurrentPageNumber = 0;
    }
@@ -220,7 +292,7 @@ public partial class PDFViewer
       // The page views are added and measured asynchronously. When this is called right after
       // LoadPDF (e.g. restoring the last read page at startup) the target page is not laid out yet:
       // its Y is still 0 and ScrollToAsync would simply scroll back to the top.
-      await WaitForLayoutAsync(view);
+      await WaitForLayoutAsync(view, index > 0);
 
       await scrollView.ScrollToAsync(view, ScrollToPosition.Start, true);
    }
@@ -228,13 +300,13 @@ public partial class PDFViewer
    /// <summary>
    /// Waits until <paramref name="view"/> has been measured/arranged, or until the timeout elapses.
    /// </summary>
-   private static async Task WaitForLayoutAsync(View view, int timeoutMilliseconds = 5000)
+   private static async Task WaitForLayoutAsync(View view, bool requiresOffset, int timeoutMilliseconds = 5000)
    {
       var startedAt = Environment.TickCount64;
 
       while (Environment.TickCount64 - startedAt < timeoutMilliseconds)
       {
-         if (view.Height > 0 && view.Y > 0)
+         if (view.Height > 0 && (!requiresOffset || view.Y > 0))
          {
             // give the layout pass a chance to settle before scrolling
             await Task.Delay(50);

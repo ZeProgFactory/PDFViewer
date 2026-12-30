@@ -263,6 +263,9 @@ namespace PDFViewer.Maui.Sample
 
       private async void Load1rstPage()
       {
+         if (!imageCover.IsVisible)
+            return;
+
          var tmpFile = System.IO.Path.GetTempFileName();
          await pdfViewer.SaveFirstPageAsImageAsync(tmpFile);
 

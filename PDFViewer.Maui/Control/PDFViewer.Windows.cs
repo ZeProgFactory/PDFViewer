@@ -60,13 +60,16 @@ partial class PDFViewer
    /// <summary>Unloads the current PDF document and clears rendered pages.</summary>
    public void UnloadPDF()
    {
-      if (_PdfDocument != null)
-      {
-         _PdfDocument = null;
-         _PDFInfos = new PDFInfos();
-      }
-
+      CancelPendingLoad();
       ClearPages();
+      CloseNativeDocument();
+      ReleaseOwnedFile();
+   }
+
+   private void CloseNativeDocument()
+   {
+      _PdfDocument = null;
+      _PDFInfos = new PDFInfos();
    }
 
 
@@ -206,7 +209,7 @@ partial class PDFViewer
 
    private async Task<ImageSource> RenderPageToImageSource(PdfPage page)
    {
-      var ras = new InMemoryRandomAccessStream();
+      using var ras = new InMemoryRandomAccessStream();
       await page.RenderToStreamAsync(ras);
 
       // Convert to a byte[] so MAUI can reopen it safely
