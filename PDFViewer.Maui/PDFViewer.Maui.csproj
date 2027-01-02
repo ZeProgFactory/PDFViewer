@@ -53,7 +53,7 @@ Native responsiveness and rotated-page highlight alignment still require device 
 	<ItemGroup>
 		<PackageReference Include="CommunityToolkit.Maui" Version="18.0.0" />
 		<PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20" />
-		<PackageReference Include="ZPF_Basics" Version="2.1.1.20" />
+		<PackageReference Include="ZPF_Basics" Version="2.1.1.21" />
 	</ItemGroup>
 
 	<ItemGroup>
